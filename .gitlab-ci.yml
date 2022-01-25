@@ -1,0 +1,119 @@
+stages:
+  - test
+  - run
+
+.configuration:
+  image: ubuntu:20.04
+  variables:
+    #database:
+    HOST: $BENCHMARK_STATSDB_HOST
+    PORT: $BENCHMARK_STATSDB_PORT
+    USER: $BENCHMARK_STATSDB_USER
+    PASS: $BENCHMARK_STATSDB_PASS
+    NAME: $BENCHMARK_STATSDB_NAME
+  before_script:
+    # not installed libpq-dev causes [ImportError: No module named psycopg. Please install psycopg.]
+    - apt-get update -qq &&
+      apt-get upgrade -y -qq &&
+      apt-get install -y
+      libpq-dev
+      curl
+      unzip
+      python3
+      python3-pip
+    - python3 -V
+  tags:
+    - benchmark-h6
+
+.benchmark-results-collector: &benchmark-results-collector
+  - pip install -r requirements.txt
+  - pip install -e .
+  - python3 benchmark_results_collector/main.py
+    -m $MODE
+    -j $JOB_ID
+    -f "$LOG_PATH"
+    -db postgresql://$USER:$PASS@$HOST:$PORT/$NAME
+    --desc "$DESC"
+    --exec-env-desc "$EXEC_ENV_DESC"
+    --server-name "$SERVER_NAME"
+    --app-version "$APP_VERSION"
+    --testsuite-version "$TESTSUITE_VERSION"
+
+Test benchmark results collector:
+  stage: test
+  extends: .configuration
+  script:
+    - echo [Testing the benchmark results collector]
+    - pip install -r requirements.txt
+    - pip list
+    - python3 -m pytest tests/
+      --postgresql-host=$HOST
+      --postgresql-port=$PORT
+      --postgresql-user=$USER
+      --postgresql-password=$PASS
+
+Fetch artifacts by api:
+  stage: run
+  extends: .configuration
+  needs: ["Test benchmark results collector"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+  script:
+    - echo [Fetching artifacts]
+    - echo $ARTIFACTS_URL
+    - echo $CI_PIPELINE_SOURCE
+    - curl --output artifacts.zip --header "PRIVATE-TOKEN:$PRIVATE_TOKEN" "$ARTIFACTS_URL"
+    - test -f artifacts.zip
+    - unzip artifacts.zip
+    - rm -f artifacts.zip
+    - ls -al
+  after_script:
+    - echo "SOURCE is $SOURCE"
+    - echo "JOB_ID is $JOB_ID"
+    - echo "DESC is $DESC"
+    - echo "EXEC_ENV_DESC is $EXEC_ENV_DESC"
+    - echo "SERVER_NAME is $SERVER_NAME"
+    - echo "APP_VERSION is $APP_VERSION"
+    - echo "TESTSUITE_VERSION is $TESTSUITE_VERSION"
+  artifacts:
+    paths:
+      - artifacts/
+
+Launch benchmark results collector HIVEMIND_CI [requests]:
+  stage: run
+  extends: .configuration
+  needs: ["Fetch artifacts by api"]
+  rules:
+    - if: '$SOURCE == "HIVEMIND_CI"'
+  variables:
+    MODE: 1
+    LOG_PATH: request_process_times.log
+  script:
+    - echo [Launching benchmark results collector $MODE requests]
+    - *benchmark-results-collector
+
+Launch benchmark results collector HIVEMIND_CI [sync]:
+  stage: run
+  extends: .configuration
+  needs: ["Fetch artifacts by api"]
+  rules:
+    - if: '$SOURCE == "HIVEMIND_CI"'
+  variables:
+    MODE: 2
+    LOG_PATH: hivemind-sync.log
+  script:
+    - echo [Launching benchmark results collector $MODE sync]
+    - *benchmark-results-collector
+
+Launch benchmark results collector HIVED_CI [replay]:
+  stage: run
+  extends: .configuration
+  needs: ["Fetch artifacts by api"]
+  rules:
+    - if: '$SOURCE == "HIVED_CI"'
+  variables:
+    MODE: 3
+    LOG_PATH: "artifacts/replay_benchmark.json"
+  script:
+    - echo [Launching benchmark results collector $MODE replay]
+    - *benchmark-results-collector
