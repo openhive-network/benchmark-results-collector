@@ -31,7 +31,7 @@ stages:
   - python3 benchmark_results_collector/main.py
     -m $MODE
     -j $JOB_ID
-    -f "$LOG_PATH"
+    -f "artifacts/$LOG_PATH"
     -db postgresql://$USER:$PASS@$HOST:$PORT/$NAME
     --desc "$DESC"
     --exec-env-desc "$EXEC_ENV_DESC"
@@ -61,12 +61,13 @@ Fetch artifacts by api:
   script:
     - echo [Fetching artifacts]
     - echo $ARTIFACTS_URL
-    - echo $CI_PIPELINE_SOURCE
+    - mkdir artifacts/ && cd "$_"
     - curl --output artifacts.zip --header "PRIVATE-TOKEN:$PRIVATE_TOKEN" "$ARTIFACTS_URL"
     - test -f artifacts.zip
-    - unzip artifacts.zip
-    - rm -f artifacts.zip
+    - unzip artifacts.zip && rm -f "$_"
+    - echo "moved out of nested folder" && [ -d artifacts/ ] && cp -r artifacts/* . && rm -r artifacts/
     - ls -al
+    - cd ..
   after_script:
     - echo "SOURCE is $SOURCE"
     - echo "JOB_ID is $JOB_ID"
@@ -113,7 +114,7 @@ Launch benchmark results collector HIVED_CI [replay]:
     - if: '$SOURCE == "HIVED_CI"'
   variables:
     MODE: 3
-    LOG_PATH: "artifacts/replay_benchmark.json"
+    LOG_PATH: replay_benchmark.json
   script:
     - echo [Launching benchmark results collector $MODE replay]
     - *benchmark-results-collector
