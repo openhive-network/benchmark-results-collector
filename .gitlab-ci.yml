@@ -39,6 +39,11 @@ stages:
     --app-version "$APP_VERSION"
     --testsuite-version "$TESTSUITE_VERSION"
 
+.launch_configuration: &launch_configuration
+  stage: run
+  extends: .configuration
+  needs: ["Fetch artifacts by api"]
+
 Test benchmark results collector:
   stage: test
   extends: .configuration
@@ -81,11 +86,9 @@ Fetch artifacts by api:
       - artifacts/
 
 Launch benchmark results collector HIVEMIND_CI [requests]:
-  stage: run
-  extends: .configuration
-  needs: ["Fetch artifacts by api"]
+  <<: *launch_configuration
   rules:
-    - if: '$SOURCE == "HIVEMIND_CI"'
+    - if: '$SOURCE == "hivemind"'
   variables:
     MODE: 1
     LOG_PATH: request_process_times.log
@@ -94,11 +97,9 @@ Launch benchmark results collector HIVEMIND_CI [requests]:
     - *benchmark-results-collector
 
 Launch benchmark results collector HIVEMIND_CI [sync]:
-  stage: run
-  extends: .configuration
-  needs: ["Fetch artifacts by api"]
+  <<: *launch_configuration
   rules:
-    - if: '$SOURCE == "HIVEMIND_CI"'
+    - if: '$SOURCE == "hivemind"'
   variables:
     MODE: 2
     LOG_PATH: hivemind-sync.log
@@ -107,11 +108,9 @@ Launch benchmark results collector HIVEMIND_CI [sync]:
     - *benchmark-results-collector
 
 Launch benchmark results collector HIVED_CI [replay]:
-  stage: run
-  extends: .configuration
-  needs: ["Fetch artifacts by api"]
+  <<: *launch_configuration
   rules:
-    - if: '$SOURCE == "HIVED_CI"'
+    - if: '$SOURCE == "hived"'
   variables:
     MODE: 3
     LOG_PATH: replay_benchmark.json
