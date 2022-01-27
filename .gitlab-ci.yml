@@ -26,8 +26,7 @@ stages:
     - benchmark-h6
 
 .benchmark-results-collector: &benchmark-results-collector
-  - pip install -r requirements.txt
-  - pip install -e .
+  - pip install .
   - python3 benchmark_results_collector/main.py
     -m $MODE
     -j $JOB_ID
@@ -49,8 +48,7 @@ Test benchmark results collector:
   extends: .configuration
   script:
     - echo [Testing the benchmark results collector]
-    - pip install -r requirements.txt
-    - pip list
+    - pip install .
     - python3 -m pytest tests/
       --postgresql-host=$HOST
       --postgresql-port=$PORT

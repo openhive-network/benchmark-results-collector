@@ -8,4 +8,15 @@ setup(
     author_email='mzebrak@syncad.com',
     packages=['benchmark_results_collector'],
     version='1.1',
+    setup_requires=[
+        'wheel'
+    ],
+    install_requires=[
+        'pytest~=6.2.5',
+        'SQLAlchemy~=1.4.27',
+        'aiopg~=1.3.3',
+        'psycopg~=3.0.5',
+        'pytest-postgresql~=4.0.0',
+        'pytest-asyncio~=0.16.0',
+    ],
 )
