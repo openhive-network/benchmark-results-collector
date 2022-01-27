@@ -30,7 +30,7 @@ def init_argparse(args) -> argparse.Namespace:
     add('-m', '--mode', type=int, required=True, choices=[1, 2, 3],
         help='1 - SERVER_LOG,\n2 - SYNC_LOG,\n3 - REPLAY_BENCHMARK')
     add('-f', '--file', type=str, required=True, metavar='FILE_PATH', help='Source .log / .json file path.')
-    add('-db', '--database_url', type=str, required=True, metavar='URL', help='Database URL.')
+    add('-db', '--database-url', type=str, required=True, metavar='URL', help='Database URL.')
 
     return p.parse_args(args)
 
