@@ -1,16 +1,12 @@
 import datetime
 from pathlib import Path
 import socket
-from typing import Final
 
 import pytest
 
 from benchmark_results_collector import main, sync_log_mode
-from benchmark_results_collector.constants import ROOT_PATH
 from benchmark_results_collector.db_adapter import Db
-
-SAMPLE_LOG_WITH_MIXED_LINES: Final = ROOT_PATH.parent / 'tests/mock_data/sync_log' \
-                                                        '/sample_mixed.log'
+from tests.test_common import PATH_OF_MIXED_SYNC_LOGS
 
 
 @pytest.mark.asyncio
@@ -19,7 +15,7 @@ async def test_sync_log_mode(db: Db, sql_select_all: str):
     mem_unit = 'MB'
     sys_argv = ['-m', '2',
                 '-j', '33',
-                '-f', str(SAMPLE_LOG_WITH_MIXED_LINES),
+                '-f', str(PATH_OF_MIXED_SYNC_LOGS),
                 '-db', '',
                 '--desc', 'sync parser functional test',
                 '--exec-env-desc', 'mock db',

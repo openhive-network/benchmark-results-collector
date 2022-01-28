@@ -1,15 +1,12 @@
 import datetime
 from pathlib import Path
 import socket
-from typing import Final
 
 import pytest
 
 from benchmark_results_collector import main, replay_benchmark_mode
-from benchmark_results_collector.constants import ROOT_PATH
 from benchmark_results_collector.db_adapter import Db
-
-SAMPLE_JSON: Final = ROOT_PATH.parent / 'tests/mock_data/replay_benchmark/sample.json'
+from tests.test_common import PATH_OF_SAMPLE_REPLAY_LOGS
 
 
 @pytest.mark.asyncio
@@ -18,7 +15,7 @@ async def test_replay_benchmark_mode(db: Db, sql_select_all: str):
     mem_unit = 'kB'
     sys_argv = ['-m', '1',
                 '-j', '11',
-                '-f', str(SAMPLE_JSON),
+                '-f', str(PATH_OF_SAMPLE_REPLAY_LOGS),
                 '-db', '',
                 '--desc', 'replay benchmark parser functional test',
                 '--exec-env-desc', 'mock db',

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Final
 
 import pytest
@@ -7,13 +8,12 @@ from pytest_postgresql import factories
 from sqlalchemy.engine import URL
 
 from benchmark_results_collector import common, sync_log_mode
-from benchmark_results_collector.constants import ROOT_PATH
 from benchmark_results_collector.db_adapter import Db
+from tests.test_common import PATH_OF_MIXED_SYNC_LOGS
 
 MappedDbData = common.MappedDbData
 
-DB_SCHEMA: Final = ROOT_PATH / 'db/db-schema.sql'
-SAMPLE_SYNC_LOG_WITH_MIXED_LINES: Final = ROOT_PATH.parent / 'tests/mock_data/sync_log/sample_mixed.log'
+DB_SCHEMA: Final = Path(__file__).parent.parent / 'db/db-schema.sql'
 
 postgresql_external = factories.postgresql_noproc()
 postgresql = factories.postgresql("postgresql_external", load=[str(DB_SCHEMA)])
@@ -129,11 +129,11 @@ def sql_select_all() -> str:
 
 @pytest.fixture
 def interesting_sync_log_strings():
-    text = common.get_text_from_log_file(SAMPLE_SYNC_LOG_WITH_MIXED_LINES)
+    text = common.get_text_from_log_file(PATH_OF_MIXED_SYNC_LOGS)
     return sync_log_mode.extract_interesting_log_strings(text)
 
 
-@pytest.fixture()
+@pytest.fixture
 def sample_measurement():
     return {
         "block_number": 5000000,

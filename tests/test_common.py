@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Final
 
 import pytest
 
 from benchmark_results_collector import common, main
-from benchmark_results_collector.constants import ROOT_PATH
 from benchmark_results_collector.db_adapter import Db
 
-SAMPLE_LOG_WITH_MIXED_LINES: Final = ROOT_PATH.parent / 'tests/mock_data/server_log/sample_mixed.log'
+MOCKED_DATA_DIRECTORY: Final[Path] = Path(__file__).parent / 'mock_data'
+PATH_OF_INVALID_SERVER_LOGS: Final[Path] = MOCKED_DATA_DIRECTORY / 'server_log/sample_invalid.log'
+PATH_OF_MIXED_SERVER_LOGS: Final[Path] = MOCKED_DATA_DIRECTORY / 'server_log/sample_mixed.log'
+PATH_OF_MIXED_SYNC_LOGS: Final[Path] = MOCKED_DATA_DIRECTORY / 'sync_log/sample_mixed.log'
+PATH_OF_SAMPLE_REPLAY_LOGS: Final[Path] = MOCKED_DATA_DIRECTORY / 'replay_benchmark/sample.json'
 
 
 def test_args_parsing():
@@ -53,12 +57,12 @@ def test_args_parsing_defaults():
 
 
 def test_get_lines_from_log_file():
-    log_lines = common.get_lines_from_log_file(SAMPLE_LOG_WITH_MIXED_LINES)
+    log_lines = common.get_lines_from_log_file(PATH_OF_MIXED_SERVER_LOGS)
     assert len(log_lines) != 0
 
 
 def test_get_text_from_log_file():
-    text = common.get_lines_from_log_file(SAMPLE_LOG_WITH_MIXED_LINES)
+    text = common.get_lines_from_log_file(PATH_OF_MIXED_SERVER_LOGS)
     assert text
 
 

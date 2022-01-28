@@ -209,7 +209,7 @@ def parse_log_strings_to_objects(info_type: InfoType,
     if info_type in (CREATING_INDEXES, FILLING_DATA):
         return [parsed for text in interesting_log_strings if
                 (parsed := parse_database_operation(text.split('\n'), info_type)) is not None]
-    elif info_type == BLOCKS_INFO:
+    if info_type == BLOCKS_INFO:
         return [parsed for text in interesting_log_strings if
                 (parsed := parse_blocks_info(text.split('\n'))) is not None]
     return []

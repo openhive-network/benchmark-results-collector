@@ -1,15 +1,12 @@
-from typing import Final
+from __future__ import annotations
 
 from benchmark_results_collector import server_log_mode
-from benchmark_results_collector.constants import ROOT_PATH
-
-SAMPLE_LOG_WITH_MIXED_LINES: Final = ROOT_PATH.parent / 'tests/mock_data/server_log/sample_mixed.log'
-SAMPLE_LOG_WITH_INVALID_LINES_ONLY: Final = ROOT_PATH.parent / 'tests/mock_data/server_log' \
-                                                               '/sample_invalid.log'
+from benchmark_results_collector.common import MappedDbData
+from tests.test_common import PATH_OF_INVALID_SERVER_LOGS, PATH_OF_MIXED_SERVER_LOGS
 
 
-def test_server_log_parsing_and_mapping(mock_mapped_list):
-    with open(SAMPLE_LOG_WITH_MIXED_LINES, 'r') as file:
+def test_server_log_parsing_and_mapping(mock_mapped_list: list[MappedDbData]):
+    with open(PATH_OF_MIXED_SERVER_LOGS, 'r') as file:
         log_lines = file.readlines()
     assert server_log_mode.parse_and_map_log_lines(log_lines) == mock_mapped_list
 
@@ -19,6 +16,6 @@ def test_server_log_empty_lines_parsing_and_mapping():
 
 
 def test_server_log_invalid_lines_parsing_and_mapping():
-    with open(SAMPLE_LOG_WITH_INVALID_LINES_ONLY, 'r') as file:
+    with open(PATH_OF_INVALID_SERVER_LOGS, 'r') as file:
         log_lines = file.readlines()
     assert server_log_mode.parse_and_map_log_lines(log_lines) == []
