@@ -1,35 +1,51 @@
-from pathlib import Path
-import subprocess
+from __future__ import annotations
 
-BENCHMARK_RESULTS_COLLECTOR_PATH = Path('/home/dev/1workspace/benchmark-results-collector')
+from pathlib import Path
+import socket
+import subprocess
+from typing import Final
+
+ROOT_PATH: Final = Path(__file__).parent.parent
+
+MODE: Final[int] = 3
+DESC: Final[str] = 'Alerts testing'
+EXEC_ENV_DESC: Final[str] = ''
+SERVER_NAME: Final[str] = socket.gethostname()
+APP_VERSION: Final[str] = ''
+TESTSUITE_VERSION: Final[str] = ''
+
+POSTGRES_HOST: Final[str] = 'localhost'
+POSTGRES_PORT: Final[int] = 5432
+POSTGRES_USER: Final[str] = 'postgres'
+POSTGRES_PASSWORD: Final[str] = 'devdevdev'
+POSTGRES_DBNAME: Final[str] = 'benchmark_results'
+
+
+def runtime_args() -> dict:
+    return {
+        '-m': str(MODE),
+        '-db': f'postgresql://{POSTGRES_USER}:{POSTGRES_PASSWORD}@{POSTGRES_HOST}:{POSTGRES_PORT}/{POSTGRES_DBNAME}',
+        '--desc': DESC,
+        '--exec-env-desc': EXEC_ENV_DESC,
+        '--server-name': SERVER_NAME,
+        '--app-version': APP_VERSION,
+        '--testsuite-version': TESTSUITE_VERSION,
+    }
 
 
 def main():
-    subprocess.run(['pip', 'install', BENCHMARK_RESULTS_COLLECTOR_PATH])
-    subprocess.run(['python3', '-m', 'pytest', BENCHMARK_RESULTS_COLLECTOR_PATH / 'tests'])
-
-    files = list((Path(__file__).parent / 'files').glob('*.json'))
-    files.sort()
-
-    params = {'-m': '3',
-              '-db': 'postgresql://postgres:devdevdev@localhost:5432/parser',
-              '--desc': 'Alerts testing',
-              '--server-name': 'mzebrak',
-              }
+    subprocess.run(['python3', '-m', 'pytest', ROOT_PATH / 'tests'])
+    files = sorted(list((Path(__file__).parent / 'files').glob('*.json')))
+    args = runtime_args()
 
     for f in files:
-        specific = {'-j': str(f.stem),
-                    '-f': str(f),
-                    }
+        specific = {'-j': str(f.stem), '-f': str(f)}
+        args.update(specific)
 
-        params.update(specific)
+        args_list = list(sum(args.items(), ()))  # convert list of tuples to flat list
+        print(args_list)
 
-        lst = list(sum(params.items(), ()))  # convert list of tuples to flat list
-        subprocess.run(['echo', *lst])
-        subprocess.run(['python3',
-                        BENCHMARK_RESULTS_COLLECTOR_PATH / 'benchmark_results_collector/main.py',
-                        *lst
-                        ])
+        subprocess.run(['python3', ROOT_PATH / 'benchmark_results_collector/main.py', *args_list])
 
 
 if __name__ == '__main__':
