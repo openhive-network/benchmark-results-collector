@@ -1,5 +1,6 @@
 stages:
   - test
+  - lint
   - run
 
 .configuration:
@@ -41,7 +42,7 @@ stages:
 .launch_configuration: &launch_configuration
   stage: run
   extends: .configuration
-  needs: ["Fetch artifacts by api"]
+  needs: [ "Fetch artifacts by api" ]
 
 Test benchmark results collector:
   stage: test
@@ -55,10 +56,19 @@ Test benchmark results collector:
       --postgresql-user=$USER
       --postgresql-password=$PASS
 
+Lint:
+  stage: lint
+  extends: .configuration
+  needs: [ "Test benchmark results collector" ]
+  script:
+    - echo [Running pylint]
+    - pip install . pylint~=2.12.2
+    - pylint benchmark_results_collector/ tests/
+
 Fetch artifacts by api:
   stage: run
   extends: .configuration
-  needs: ["Test benchmark results collector"]
+  needs: [ "Lint" ]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "pipeline"'
   script:
