@@ -15,16 +15,16 @@ log = logging.getLogger()
 
 
 def init_argparse(args) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description='Parse a benchmark log file.',
-                                formatter_class=argparse.RawTextHelpFormatter)
-    add = p.add_argument
+    parser = argparse.ArgumentParser(description='Parse a benchmark log file.',
+                                     formatter_class=argparse.RawTextHelpFormatter)
+    add = parser.add_argument
     add('--desc', type=str, default='', help='Benchmark description.')
     add('--exec-env-desc', type=str, default='', help='Execution environment description.')
     add('--server-name', type=str, default='', help='Server name when benchmark has been performed')
     add('--app-version', type=str, default='')
     add('--testsuite-version', type=str, default='')
 
-    req = p.add_argument_group('required arguments')
+    req = parser.add_argument_group('required arguments')
     add = req.add_argument
     add('-j', '--job-id', type=int, required=True, help='Job (benchmark) ID.')
     add('-m', '--mode', type=int, required=True, choices=[1, 2, 3],
@@ -32,11 +32,11 @@ def init_argparse(args) -> argparse.Namespace:
     add('-f', '--file', type=str, required=True, metavar='FILE_PATH', help='Source .log / .json file path.')
     add('-db', '--database-url', type=str, required=True, metavar='URL', help='Database URL.')
 
-    return p.parse_args(args)
+    return parser.parse_args(args)
 
 
-async def insert_benchmark_description(db: Db, args: argparse.Namespace, timestamp: datetime.datetime):
-    await common.insert_row(db,
+async def insert_benchmark_description(database: Db, args: argparse.Namespace, timestamp: datetime.datetime):
+    await common.insert_row(database,
                             table='public.benchmark_description',
                             cols_args={'id': args.job_id,
                                        'description': args.desc,
@@ -59,22 +59,22 @@ async def main():
     log.info(f' | [START ARGS]={vars(args)}')
     log.info('------------------------------------------------------')
 
-    db = await Db.create(args.database_url)
+    database = await Db.create(args.database_url)
 
-    await insert_benchmark_description(db, args, timestamp)
+    await insert_benchmark_description(database, args, timestamp)
 
     if args.mode == 1:
         log.info(' | [MODE]=SERVER_LOG')
-        await server_log_mode.main(db, file=Path(args.file), benchmark_id=args.job_id)
+        await server_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
     elif args.mode == 2:
         log.info(' | [MODE]=SYNC_LOG')
-        await sync_log_mode.main(db, file=Path(args.file), benchmark_id=args.job_id)
+        await sync_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
     elif args.mode == 3:
         log.info('[ | [MODE]=REPLAY_BENCHMARK')
-        await replay_benchmark_mode.main(db, file=Path(args.file), benchmark_id=args.job_id)
+        await replay_benchmark_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
 
-    db.close()
-    await db.wait_closed()
+    database.close()
+    await database.wait_closed()
     log.info(f'Execution time: {perf() - start:.6f}s')
 
 

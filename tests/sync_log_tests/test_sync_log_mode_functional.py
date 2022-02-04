@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import datetime
 from pathlib import Path
 import socket
@@ -10,30 +12,26 @@ from tests.test_common import PATH_OF_MIXED_SYNC_LOGS
 
 
 @pytest.mark.asyncio
-async def test_sync_log_mode(db: Db, sql_select_all: str):
+async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: list[str]):
+    # pylint: disable=too-many-locals
+
     time_unit = 'ms'
     mem_unit = 'MB'
-    sys_argv = ['-m', '2',
-                '-j', '33',
-                '-f', str(PATH_OF_MIXED_SYNC_LOGS),
-                '-db', '',
-                '--desc', 'sync parser functional test',
-                '--exec-env-desc', 'mock db',
-                '--server-name', 'localhost',
-                '--app-version', '1.0',
-                '--testsuite-version', '2.0',
-                ]
+    startup_args.extend(['-m', '2',
+                         '-j', '33',
+                         '-f', str(PATH_OF_MIXED_SYNC_LOGS),
+                         ])
 
-    args = main.init_argparse(sys_argv)
+    args = main.init_argparse(startup_args)
     timestamp = datetime.datetime.now()
 
-    await main.insert_benchmark_description(db, args=args, timestamp=timestamp)
-    await sync_log_mode.main(db, file=Path(args.file), benchmark_id=args.job_id)
+    await main.insert_benchmark_description(database, args=args, timestamp=timestamp)
+    await sync_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
     sync_log_mode.ParsedBlockIndexerInfo.last_block_number = 1  # cleanup
 
-    actual = await db.query_all(sql_select_all)
+    actual = await database.query_all(sql_select_all)
 
-    benchmark = ('sync parser functional test', 'mock db', timestamp.replace(microsecond=0), 'localhost',
+    benchmark = ('functional test', 'mock db', timestamp.replace(microsecond=0), 'localhost',
                  '1.0', '2.0', socket.gethostname())
 
     creating_indexes_partial_time1 = ('hivemind_indexer', 'creating_indexes_partial_time',

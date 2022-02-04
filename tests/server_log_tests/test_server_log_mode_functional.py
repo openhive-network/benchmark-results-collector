@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import datetime
 from pathlib import Path
 import socket
@@ -10,28 +12,21 @@ from tests.test_common import PATH_OF_MIXED_SERVER_LOGS
 
 
 @pytest.mark.asyncio
-async def test_server_log_mode(db: Db, sql_select_all: str):
+async def test_server_log_mode(database: Db, sql_select_all: str, startup_args: list[str]):
     time_unit = 'ms'
-    sys_argv = ['-m', '1',
-                '-j', '22',
-                '-f', str(PATH_OF_MIXED_SERVER_LOGS),
-                '-db', '',
-                '--desc', 'server parser functional test',
-                '--exec-env-desc', 'mock db',
-                '--server-name', 'localhost',
-                '--app-version', '1.0',
-                '--testsuite-version', '2.0',
-                ]
+    startup_args.extend(['-m', '1',
+                         '-f', str(PATH_OF_MIXED_SERVER_LOGS),
+                         ])
 
-    args = main.init_argparse(sys_argv)
+    args = main.init_argparse(startup_args)
     timestamp = datetime.datetime.now()
 
-    await main.insert_benchmark_description(db, args=args, timestamp=timestamp)
-    await server_log_mode.main(db, file=Path(args.file), benchmark_id=args.job_id)
+    await main.insert_benchmark_description(database, args=args, timestamp=timestamp)
+    await server_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
 
-    actual = await db.query_all(sql_select_all)
+    actual = await database.query_all(sql_select_all)
 
-    benchmark = ('server parser functional test', 'mock db', timestamp.replace(microsecond=0), 'localhost',
+    benchmark = ('functional test', 'mock db', timestamp.replace(microsecond=0), 'localhost',
                  '1.0', '2.0', socket.gethostname())
 
     testcase1 = ('bridge', 'get_account_posts', '{"sort": "replies", "account": "gtg", "observer": "gtg"}',

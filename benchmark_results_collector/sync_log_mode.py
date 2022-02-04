@@ -1,20 +1,21 @@
-from __future__ import annotations
+from __future__ import annotations  # pylint: disable=duplicate-code
 
 import dataclasses
-from enum import Enum
+import enum
 import json
 from pathlib import Path
 import re
 from typing import ClassVar, Final, Optional, Union
 
 from benchmark_results_collector import common
+from benchmark_results_collector.db_adapter import Db
 
 MappedDbData = common.MappedDbData
 
 HIVEMIND_INDEXER: Final = 'hivemind_indexer'
 
 
-class InfoType(Enum):
+class InfoType(enum.Enum):
     CREATING_INDEXES = 'creating_indexes'
     BLOCKS_INFO = 'blocks_info'
     FILLING_DATA = 'filling_data'
@@ -27,6 +28,8 @@ FILLING_DATA: InfoType = InfoType.FILLING_DATA
 
 @dataclasses.dataclass
 class ParsedBlockIndexerInfo:
+    # pylint: disable=too-many-instance-attributes
+
     last_block_number: ClassVar[int] = 1
     range_from: int
     range_to: int
@@ -215,7 +218,7 @@ def parse_log_strings_to_objects(info_type: InfoType,
     return []
 
 
-async def main(db, file: Path, benchmark_id: int):
+async def main(database: Db, file: Path, benchmark_id: int):
     text = common.get_text_from_log_file(file)
     interesting_log_strings = extract_interesting_log_strings(text)
 
@@ -237,4 +240,4 @@ async def main(db, file: Path, benchmark_id: int):
     common.distinguish_objects_having_same_hash(mapped_instances)
 
     for mapped in mapped_instances:
-        await mapped.insert(db, benchmark_id)
+        await mapped.insert(database, benchmark_id)

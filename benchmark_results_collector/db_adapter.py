@@ -22,7 +22,7 @@ class Db:
         return instance
 
     def __init__(self):
-        self.db = None
+        self.database = None
         self._prep_sql = {}
 
     async def init(self, url):
@@ -39,32 +39,32 @@ class Db:
             dsn['host'] = conf.host
         if conf.port:
             dsn['port'] = conf.port
-        self.db = await create_engine(**dsn, maxsize=20, minsize=8, **conf.query)
+        self.database = await create_engine(**dsn, maxsize=20, minsize=8, **conf.query)
 
     def close(self):
         """Close pool."""
-        self.db.close()
+        self.database.close()
 
     async def wait_closed(self):
         """Wait for releasing and closing all acquired connections."""
-        await self.db.wait_closed()
+        await self.database.wait_closed()
 
     async def query_one(self, sql, **kwargs):
         """Perform a `SELECT 1*1`"""
-        async with self.db.acquire() as conn:
+        async with self.database.acquire() as conn:
             cur = await self._query(conn, sql, **kwargs)
             row = await cur.first()
         return row[0] if row else None
 
     async def query_all(self, sql, **kwargs):
         """Perform a `SELECT n*m`"""
-        async with self.db.acquire() as conn:
+        async with self.database.acquire() as conn:
             cur = await self._query(conn, sql, **kwargs)
             return await cur.fetchall()
 
     async def query(self, sql, **kwargs):
         """Perform a write query"""
-        async with self.db.acquire() as conn:
+        async with self.database.acquire() as conn:
             return await self._query(conn, sql, **kwargs)
 
     @staticmethod
@@ -79,6 +79,6 @@ class Db:
             result = await conn.execute(sql)
             log.info(f'{perf() - before:.6f}s | {sql}')
             return result
-        except Exception as e:
-            log.warning(f'[SQL-ERR] {e.__class__.__name__} in query {sql}')
-            raise e
+        except Exception as exception:
+            log.warning(f'[SQL-ERR] {exception.__class__.__name__} in query {sql}')
+            raise exception

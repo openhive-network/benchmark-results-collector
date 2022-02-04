@@ -6,6 +6,8 @@ FILLING_DATA: InfoType = InfoType.FILLING_DATA
 
 
 def test_sync_log_extracting_interesting_log_strings(interesting_sync_log_strings):
+    # pylint: disable=line-too-long
+
     assert interesting_sync_log_strings[CREATING_INDEXES] == \
            ["""INFO - hive.utils.stats - `hive_posts`: Processed final operations in 0.0853 seconds
 INFO - hive.utils.stats - `hive_votes`: Processed final operations in 0.0396 seconds

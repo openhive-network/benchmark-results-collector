@@ -1,4 +1,4 @@
-from __future__ import annotations
+from __future__ import annotations  # pylint: disable=duplicate-code
 
 import dataclasses
 from enum import Enum
@@ -25,6 +25,8 @@ TOTAL: MeasurementType = MeasurementType.TOTAL
 
 @dataclasses.dataclass
 class ParsedMeasurement:
+    # pylint: disable=too-many-instance-attributes
+
     measurement_type: MeasurementType
     block_number: int
     real_ms: int
@@ -75,14 +77,15 @@ class ParsedMeasurement:
                 }
 
 
-def remove_unused_key(var: Union[list[dict], dict], key: str) -> None:
-    if isinstance(var, list):
-        [v.pop(key) for v in var]
-    if isinstance(var, dict):
-        var.pop(key)
+def remove_unused_key(container: Union[list[dict], dict], key: str) -> None:
+    if isinstance(container, list):
+        for dictionary in container:
+            dictionary.pop(key)
+    elif isinstance(container, dict):
+        container.pop(key)
 
 
-async def main(db: Db, file: Path, benchmark_id):
+async def main(database: Db, file: Path, benchmark_id):
     text = common.get_text_from_log_file(file)
     replay = json.loads(text)
     measurements = replay['measurements']
@@ -102,4 +105,4 @@ async def main(db: Db, file: Path, benchmark_id):
     common.distinguish_objects_having_same_hash(mapped_instances)
 
     for mapped in mapped_instances:
-        await mapped.insert(db, benchmark_id)
+        await mapped.insert(database, benchmark_id)

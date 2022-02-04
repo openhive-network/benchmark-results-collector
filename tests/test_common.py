@@ -85,15 +85,15 @@ def test_distinguishing_objects_having_same_hash(mock_mapped_list, mock_mapped_l
 
 
 @pytest.mark.asyncio
-async def test_db_connection(db: Db):
-    db_name = await db.query_one('SELECT current_database();')
+async def test_db_connection(database: Db):
+    db_name = await database.query_one('SELECT current_database();')
     assert db_name == 'benchmark_results_tests'
 
 
 @pytest.mark.asyncio
-async def test_creating_tables(db: Db):
+async def test_creating_tables(database: Db):
     sql = "SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY 1;"
-    result_rows = await db.query_all(sql)
+    result_rows = await database.query_all(sql)
     result = [r[0] for r in result_rows]
 
     assert result in (['benchmark_description', 'benchmark_results_collector_merged', 'benchmark_values', 'testcase'],

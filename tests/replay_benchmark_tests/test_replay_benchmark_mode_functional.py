@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import datetime
 from pathlib import Path
 import socket
@@ -10,29 +12,24 @@ from tests.test_common import PATH_OF_SAMPLE_REPLAY_LOGS
 
 
 @pytest.mark.asyncio
-async def test_replay_benchmark_mode(db: Db, sql_select_all: str):
+async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_args: list[str]):
+    # pylint: disable=too-many-locals
+
     time_unit = 'ms'
     mem_unit = 'kB'
-    sys_argv = ['-m', '1',
-                '-j', '11',
-                '-f', str(PATH_OF_SAMPLE_REPLAY_LOGS),
-                '-db', '',
-                '--desc', 'replay benchmark parser functional test',
-                '--exec-env-desc', 'mock db',
-                '--server-name', 'localhost',
-                '--app-version', '1.0',
-                '--testsuite-version', '2.0',
-                ]
+    startup_args.extend(['-m', '1',
+                         '-f', str(PATH_OF_SAMPLE_REPLAY_LOGS),
+                         ])
 
-    args = main.init_argparse(sys_argv)
+    args = main.init_argparse(startup_args)
     timestamp = datetime.datetime.now()
 
-    await main.insert_benchmark_description(db, args=args, timestamp=timestamp)
-    await replay_benchmark_mode.main(db, file=Path(args.file), benchmark_id=args.job_id)
+    await main.insert_benchmark_description(database, args=args, timestamp=timestamp)
+    await replay_benchmark_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
 
-    actual = await db.query_all(sql_select_all)
+    actual = await database.query_all(sql_select_all)
 
-    benchmark = ('replay benchmark parser functional test', 'mock db', timestamp.replace(microsecond=0), 'localhost',
+    benchmark = ('functional test', 'mock db', timestamp.replace(microsecond=0), 'localhost',
                  '1.0', '2.0', socket.gethostname())
 
     partial_measurement_real_time1 = ('replay_benchmark', 'partial_measurement_real_time',

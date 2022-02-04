@@ -48,11 +48,11 @@ def parse_and_map_log_lines(lines: list[str]) -> list[MappedDbData]:
     return [MappedDbData(**parsed) for line in lines if (parsed := parse_log_line(line))]
 
 
-async def main(db: Db, file: Path, benchmark_id: int):
+async def main(database: Db, file: Path, benchmark_id: int):
     log_lines = common.get_lines_from_log_file(file)
     mapped_instances = parse_and_map_log_lines(log_lines)
 
     common.distinguish_objects_having_same_hash(mapped_instances)
 
     for mapped in mapped_instances:
-        await mapped.insert(db, benchmark_id)
+        await mapped.insert(database, benchmark_id)
