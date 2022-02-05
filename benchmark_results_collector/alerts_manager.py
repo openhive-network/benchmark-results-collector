@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 import asyncio
 import logging
@@ -8,12 +10,14 @@ from typing import Final
 
 import requests
 
+from benchmark_results_collector.contact_points import send_mail
 from benchmark_results_collector.db_adapter import Db
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger()
 
 DOWNLOAD_PATH: Final[Path] = Path().home()
+ADDRESSES_TO_BE_NOTIFIED: Final[list[str]] = ['mzebrak@syncad.com']
 
 
 def init_argparse(args) -> argparse.Namespace:
@@ -62,7 +66,16 @@ def get_grafana_renderer_url(testcase_hash: str) -> str:
            f'&tz=Europe%2FWarsaw'
 
 
+def get_grafana_dashboard_url(testcase_hash: str) -> str:
+    return f'http://benchmark-results.pl.syncad.com:3000/d/J7MP5gA7k/testcase-by-hash?orgId=1' \
+           f'&var-hash={testcase_hash}' \
+           f'&from=now-7d' \
+           f'&to=now'
+
+
 async def main():
+    # pylint: disable=too-many-locals
+
     start = perf()
     args = init_argparse(sys.argv[1:])
 
@@ -74,6 +87,9 @@ async def main():
         log.debug(f' | CHECKING TESTCASE {testcase}')
 
         testcase_hash = testcase[0]
+        testcase_caller = testcase[1]
+        testcase_method = testcase[2]
+        testcase_params = testcase[3]
 
         measurement = dict(
             await database.query_row(f"SELECT * FROM get_testcase_zscore("
@@ -86,6 +102,10 @@ async def main():
             continue
 
         z_score = round(measurement['z_score'], 3)
+        job_id = measurement['id']
+        last_value = measurement['last_value']
+        avg_value = measurement['avg_value']
+        stddev_value = measurement['stddev_value']
         log.debug(f' | Z_SCORE={z_score}')
 
         if z_score <= args.limit_value:
@@ -98,7 +118,32 @@ async def main():
             continue
 
         url = get_grafana_renderer_url(testcase_hash)
-        image_download(url, args.auth_token, Path(__file__).parent)
+        save_path = image_download(url, args.auth_token, Path(__file__).parent)
+
+        try:
+            message = 'Testcase details:\n' \
+                      f'<b>job_id: </b> {job_id}\n' \
+                      f'<b>caller: </b> {testcase_caller}\n' \
+                      f'<b>method: </b> {testcase_method}\n' \
+                      f'<b>params: </b> {testcase_params}\n\n' \
+                      f'Measurement details:\n' \
+                      f'<b>last_value: </b> {last_value}\n' \
+                      f'<b>avg_value: </b> {avg_value}\n' \
+                      f'<b>stddev_value: </b> {stddev_value}\n\n' \
+                      f'Link: {get_grafana_dashboard_url(testcase_hash)}'
+
+            send_mail(send_from='benchmark-results-collector',
+                      send_to=ADDRESSES_TO_BE_NOTIFIED,
+                      subject=f'Testcase {testcase_hash} [z_score={z_score}]',
+                      message=message,
+                      username=args.email,
+                      password=args.password,
+                      server='mail.storm.pl',
+                      files=[save_path],
+                      )
+            log.info(' | EMAIL HAS BEEN SENT')
+        except ConnectionRefusedError as err:
+            log.warning(f' | MAIL SERVER NOT RESPONDING={err}')
 
     database.close()
     await database.wait_closed()
