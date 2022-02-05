@@ -4,7 +4,7 @@ import logging
 from time import perf_counter as perf
 
 from aiopg.sa import create_engine
-import sqlalchemy
+import sqlalchemy.dialects
 from sqlalchemy.engine.url import make_url
 
 logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
@@ -56,6 +56,12 @@ class Db:
             row = await cur.first()
         return row[0] if row else None
 
+    async def query_row(self, sql, **kwargs):
+        """Perform a `SELECT 1*m`"""
+        async with self.database.acquire() as conn:
+            cur = await self._query(conn, sql, **kwargs)
+            return await cur.first()
+
     async def query_all(self, sql, **kwargs):
         """Perform a `SELECT n*m`"""
         async with self.database.acquire() as conn:
@@ -71,10 +77,10 @@ class Db:
     async def _query(conn, sql, **kwargs):
         """Send a query off to SQLAlchemy."""
         try:
-            sql = str(sqlalchemy.text(sql)
-                      .bindparams(**kwargs)
-                      .compile(compile_kwargs={'literal_binds': True})
-                      )
+            sql = str(sqlalchemy.text(sql).
+                      bindparams(**kwargs).
+                      compile(dialect=sqlalchemy.dialects.postgresql.dialect(), compile_kwargs={"literal_binds": True}))
+
             before = perf()
             result = await conn.execute(sql)
             log.info(f'{perf() - before:.6f}s | {sql}')
