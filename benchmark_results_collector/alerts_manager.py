@@ -1,13 +1,19 @@
 import argparse
 import asyncio
 import logging
+from pathlib import Path
 import sys
 from time import perf_counter as perf
+from typing import Final
+
+import requests
 
 from benchmark_results_collector.db_adapter import Db
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger()
+
+DOWNLOAD_PATH: Final[Path] = Path().home()
 
 
 def init_argparse(args) -> argparse.Namespace:
@@ -15,8 +21,13 @@ def init_argparse(args) -> argparse.Namespace:
                                      formatter_class=argparse.RawTextHelpFormatter)
 
     add = parser.add_argument
-    add('-l', '--limit-value', type=int, default=2, help='Limit value.'
+    add('-l', '--limit-value', type=int, default=2, help='Limit value.\n'
                                                          "! Default: 2")
+    add('-a', '--auth-token', type=str, help='Grafana authentication token.')
+    add('--email', type=str, help='Email address of the account which sends alerts.\n'
+                                  '! If not provided - alerts will not be sent')
+    add('--password', type=str, help='Password of the account which sends alerts.\n'
+                                     '! If not provided - alerts will not be sent')
     add('--exec-env-desc-like', type=str, default='%develop%',
         help="How the execution_environment_description column should look like to  be included in the measurements.\n"
              "! Default: '%%develop%%'")
@@ -29,6 +40,27 @@ def init_argparse(args) -> argparse.Namespace:
         help='Number of last benchmarks to calculate z_score.')
 
     return parser.parse_args(args)
+
+
+def image_download(url: str, bearer_token: str, path: Path = DOWNLOAD_PATH) -> Path:
+    res = requests.get(url, headers={'Authorization': f'Bearer {bearer_token}'})
+    save_path = path / Path(url.split('/')[-1] + '.png')
+    with open(save_path, 'wb') as file:
+        file.write(res.content)
+    log.info(f' | Image saved to: {save_path}')
+    return save_path
+
+
+def get_grafana_renderer_url(testcase_hash: str) -> str:
+    return f'http://benchmark-results.pl.syncad.com:3000/render/d-solo/J7MP5gA7k/testcase-by-hash?orgId=1' \
+           f'&from=now-7d' \
+           f'&to=now' \
+           f'&var-hash={testcase_hash}' \
+           f'&panelId=17' \
+           f'&width=1920' \
+           f'&height=1080' \
+           f'&tz=Europe%2FWarsaw'
+
 
 async def main():
     start = perf()
@@ -61,6 +93,12 @@ async def main():
 
         log.warning('| Z_SCORE OVER LIMIT VALUE')
         log.warning(measurement)
+
+        if not args.email or not args.password or not args.auth_token:
+            continue
+
+        url = get_grafana_renderer_url(testcase_hash)
+        image_download(url, args.auth_token, Path(__file__).parent)
 
     database.close()
     await database.wait_closed()
