@@ -3,13 +3,15 @@ from __future__ import annotations
 import argparse
 import asyncio
 from decimal import Decimal
+from enum import Enum
 import logging
 from pathlib import Path
 import sys
 from time import perf_counter as perf
-from typing import Final
+from typing import Final, Optional
 
 import requests
+from rocketchat_API.rocketchat import RocketChat
 
 from benchmark_results_collector.db_adapter import Db
 from benchmark_results_collector.smtp_adapter import SMTP
@@ -21,6 +23,18 @@ DOWNLOAD_PATH: Final[Path] = Path().home()
 
 SMTP_SERVER: Final[str] = 'mail.storm.pl'
 ADDRESSES_TO_BE_NOTIFIED: Final[list[str]] = ['mzebrak@syncad.com']
+
+ROCKET_CHAT_SERVER: Final[str] = 'https://chat.syncad.com/'
+ROCKET_CHAT_CHANNEL_ID: Final[str] = '6SMYqD2hejmzz4WsE'
+
+
+class Destination(Enum):
+    ROCKET_CHAT = 'rocket_chat'
+    EMAIL = 'email'
+
+
+ROCKET_CHAT: Destination = Destination.ROCKET_CHAT
+EMAIL: Destination = Destination.EMAIL
 
 
 def init_argparse(args) -> argparse.Namespace:
@@ -82,10 +96,43 @@ def convert_dict_decimals_to_floats_with_k_places(dictionary: dict, k: int = 2):
             dictionary[key] = float(round(dictionary[key], k))
 
 
+def bold(text: str, destination: Destination) -> Optional[str]:
+    if destination is ROCKET_CHAT:
+        return f'**{text}**'
+    if destination is EMAIL:
+        return f'<b>{text}</b>'
+    return None
+
+
+def get_message(testcase: dict, measurement: dict, benchmark_description: dict, args: argparse.Namespace,
+                destination: Destination) -> str:
+    link = f":arrow_right: **[GRAFANA DASHBOARD]({get_grafana_dashboard_url(testcase['hash'])})** :arrow_left:" \
+        if destination is ROCKET_CHAT else get_grafana_dashboard_url(testcase['hash'])
+
+    return f"{':warning: ' if destination is ROCKET_CHAT else ''}The testcase with hash `{testcase['hash']}`" \
+           f" has z_score [{bold(measurement['z_score'], destination)}]" \
+           f" above the limit [{bold(args.limit_value, destination)}]\n\n" \
+           f"{bold('BENCHMARK DETAILS', destination)}\n" \
+           f"{bold('job id:', destination)} {benchmark_description['job_id']}\n" \
+           f"{bold('timestamp:', destination)} {benchmark_description['timestamp']}\n" \
+           f"{bold('description:', destination)} {benchmark_description['description']}\n\n" \
+           f"{bold('TESTCASE DETAILS', destination)}\n" \
+           f"{bold('caller:', destination)} {testcase['caller']}\n" \
+           f"{bold('method:', destination)} {testcase['method']}\n" \
+           f"{bold('params:', destination)} {testcase['params']}\n\n" \
+           f"{bold('MEASUREMENT DETAILS', destination)}\n" \
+           f"<b>measurement timestamp:</b> {measurement['measurement_timestamp']}<br>" \
+           f"{bold('last value:', destination)} {measurement['last_value']}\n" \
+           f"{bold('avg value:', destination)} {measurement['avg_value']}\n" \
+           f"{bold('stddev value:', destination)} {measurement['stddev_value']}\n\n" \
+           f'{link}'
+
+
 async def main():
     start = perf()
     args = init_argparse(sys.argv[1:])
 
+    rocket = RocketChat(args.email, args.password, server_url=ROCKET_CHAT_SERVER)
     smtp = SMTP(server=SMTP_SERVER, username=args.email, password=args.password)
 
     database = await Db.create(args.database_url)
@@ -124,30 +171,21 @@ async def main():
                                                     bearer_token=args.auth_token,
                                                     save_path=Path(__file__).parent)
 
+        rocket_message = get_message(testcase, measurement, benchmark_desc, args, ROCKET_CHAT)
+        rocket.rooms_upload(rid=ROCKET_CHAT_CHANNEL_ID, file=save_path, msg=rocket_message)
+        log.info(' | ROCKETCHAT MESSAGE HAS BEEN SENT')
+
         if not ADDRESSES_TO_BE_NOTIFIED:
             continue
 
-        message = 'Testcase details:\n' \
-                  f'<b>job_id: </b> {args.job_id}\n' \
-                  f"<b>caller: </b> {testcase['caller']}\n" \
-                  f"<b>method: </b> {testcase['method']}\n" \
-                  f"<b>params: </b> {testcase['params']}\n\n" \
-                  f'Measurement details:\n' \
-                  f"<b>last_value: </b> {measurement['last_value']}\n" \
-                  f"<b>avg_value: </b> {measurement['avg_value']}\n" \
-                  f"<b>stddev_value: </b> {measurement['stddev_value']}\n\n" \
-                  f"Link: {get_grafana_dashboard_url(testcase['hash'])}"
-
-        try:
-            smtp.send_mail(send_from='benchmark-results-collector',
-                           send_to=ADDRESSES_TO_BE_NOTIFIED,
-                           subject=f"Testcase {testcase['hash']} [z_score={measurement['z_score']}]",
-                           message=message,
-                           files=[save_path],
-                           )
-            log.info(' | EMAIL HAS BEEN SENT')
-        except ConnectionRefusedError as err:
-            log.warning(f' | MAIL SERVER NOT RESPONDING {err}')
+        email_message = get_message(testcase, measurement, benchmark_desc, args, EMAIL)
+        smtp.send_mail(send_from='benchmark-results-collector',
+                       send_to=ADDRESSES_TO_BE_NOTIFIED,
+                       subject=f"Testcase {testcase['hash']} [z_score={measurement['z_score']}]",
+                       message=email_message,
+                       files=[save_path],
+                       )
+        log.info(' | EMAIL MESSAGE HAS BEEN SENT')
 
     smtp.close()
     database.close()

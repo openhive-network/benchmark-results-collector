@@ -19,5 +19,6 @@ setup(
         'pytest-postgresql~=4.0.0',
         'pytest-asyncio~=0.16.0',
         'requests~=2.27.1',
+        'rocketchat-api~=1.22.0',
     ],
 )
