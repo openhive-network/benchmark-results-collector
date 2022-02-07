@@ -1,7 +1,7 @@
 stages:
-  - test
-  - lint
-  - run
+  - test and lint
+  - collect
+  - alert
 
 .configuration:
   image: ubuntu:20.04
@@ -26,26 +26,32 @@ stages:
   tags:
     - benchmark-h6
 
-.benchmark-results-collector: &benchmark-results-collector
-  - pip install .
-  - python3 benchmark_results_collector/main.py
-    -m $MODE
-    -j $JOB_ID
-    -f "artifacts/$LOG_PATH"
-    -db postgresql://$USER:$PASS@$HOST:$PORT/$NAME
-    --desc "$DESC"
-    --exec-env-desc "$EXEC_ENV_DESC"
-    --server-name "$SERVER_NAME"
-    --app-version "$APP_VERSION"
-    --testsuite-version "$TESTSUITE_VERSION"
-
-.launch_configuration: &launch_configuration
-  stage: run
+.collector-configuration-and-script: &collector-configuration-and-script
+  stage: collect
   extends: .configuration
   needs: [ "Fetch artifacts by api" ]
+  script:
+    - echo [Launching benchmark results collector SOURCE=$SOURCE MODE=$MODE]
+    - pip install .
+    - python3 benchmark_results_collector/main.py
+      -m $MODE
+      -j $JOB_ID
+      -f "artifacts/$LOG_PATH"
+      -db postgresql://$USER:$PASS@$HOST:$PORT/$NAME
+      --desc "$DESC"
+      --exec-env-desc "$EXEC_ENV_DESC"
+      --server-name "$SERVER_NAME"
+      --app-version "$APP_VERSION"
+      --testsuite-version "$TESTSUITE_VERSION"
+
+.alerts-configuration-and-script: &alerts-configuration-and-script
+  stage: alert
+  extends: .configuration
+  script:
+    - echo [Launching alerts manager SOURCE=$SOURCE]
 
 Test benchmark results collector:
-  stage: test
+  stage: test and lint
   extends: .configuration
   script:
     - echo [Testing the benchmark results collector]
@@ -55,20 +61,25 @@ Test benchmark results collector:
       --postgresql-port=$PORT
       --postgresql-user=$USER
       --postgresql-password=$PASS
+      --junitxml=report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
 
-Lint:
-  stage: lint
+Lint code:
+  stage: test and lint
   extends: .configuration
-  needs: [ "Test benchmark results collector" ]
+  allow_failure: true
   script:
     - echo [Running pylint]
     - pip install . pylint~=2.12.2
     - pylint benchmark_results_collector/ tests/
 
 Fetch artifacts by api:
-  stage: run
+  stage: collect
   extends: .configuration
-  needs: [ "Lint" ]
+  needs: [ "Test benchmark results collector" ]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "pipeline"'
   script:
@@ -93,35 +104,57 @@ Fetch artifacts by api:
     paths:
       - artifacts/
 
-Launch benchmark results collector HIVEMIND_CI [requests]:
-  <<: *launch_configuration
+#==============================| COLLECTOR |==============================
+
+Launch benchmark results collector HIVEMIND CI [requests]:
+  <<: *collector-configuration-and-script
   rules:
     - if: '$SOURCE == "hivemind"'
   variables:
     MODE: 1
     LOG_PATH: request_process_times.log
-  script:
-    - echo [Launching benchmark results collector $MODE requests]
-    - *benchmark-results-collector
 
-Launch benchmark results collector HIVEMIND_CI [sync]:
-  <<: *launch_configuration
+Launch benchmark results collector HIVEMIND CI [sync]:
+  <<: *collector-configuration-and-script
   rules:
     - if: '$SOURCE == "hivemind"'
   variables:
     MODE: 2
     LOG_PATH: hivemind-sync.log
-  script:
-    - echo [Launching benchmark results collector $MODE sync]
-    - *benchmark-results-collector
 
-Launch benchmark results collector HIVED_CI [replay]:
-  <<: *launch_configuration
+Launch benchmark results collector HIVED CI [replay]:
+  <<: *collector-configuration-and-script
   rules:
     - if: '$SOURCE == "hived"'
   variables:
     MODE: 3
     LOG_PATH: replay_benchmark.json
-  script:
-    - echo [Launching benchmark results collector $MODE replay]
-    - *benchmark-results-collector
+
+Launch benchmark results collector HAF CI [replay]:
+  <<: *collector-configuration-and-script
+  rules:
+    - if: '$SOURCE == "haf"'
+  variables:
+    MODE: 3
+    LOG_PATH: replay_benchmark.json
+
+#==============================| ALERTS MANAGER |==============================
+
+Launch alerts manager HIVEMIND CI:
+  <<: *alerts-configuration-and-script
+  needs: [ "Launch benchmark results collector HIVEMIND CI [requests]",
+           "Launch benchmark results collector HIVEMIND CI [sync]" ]
+  rules:
+    - if: '$SOURCE == "hivemind"'
+
+Launch alerts manager HIVED CI:
+  <<: *alerts-configuration-and-script
+  needs: [ "Launch benchmark results collector HIVED CI [replay]" ]
+  rules:
+    - if: '$SOURCE == "hived"'
+
+Launch alerts manager HAF CI:
+  <<: *alerts-configuration-and-script
+  needs: [ "Launch benchmark results collector HAF CI [replay]" ]
+  rules:
+    - if: '$SOURCE == "haf"'
