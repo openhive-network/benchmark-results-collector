@@ -109,7 +109,12 @@ def get_message(testcase: dict, measurement: dict, benchmark_description: dict, 
               f"<b>BENCHMARK DETAILS</b><br>" \
               f"<b>job id:</b> {benchmark_description['job_id']}<br>" \
               f"<b>timestamp:</b> {benchmark_description['timestamp']}<br>" \
-              f"<b>description:</b> {benchmark_description['description']}<br><br>" \
+              f"<b>description:</b> {benchmark_description['description']}<br>" \
+              f"<b>execution environment description:</b>" \
+              f" {benchmark_description['execution_environment_description']}<br>" \
+              f"<b>server name:</b> {benchmark_description['server_name']}<br>" \
+              f"<b>app version:</b> {benchmark_description['app_version']}<br>" \
+              f"<b>testsuite version:</b> {benchmark_description['testsuite_version']}<br><br>" \
               f"<b>TESTCASE DETAILS</b><br>" \
               f"<b>caller:</b> {testcase['caller']}<br>" \
               f"<b>method:</b> {testcase['method']}<br>" \
