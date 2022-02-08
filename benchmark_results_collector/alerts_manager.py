@@ -50,6 +50,9 @@ def init_argparse(args) -> argparse.Namespace:
                                   '! If not provided - alerts will not be sent')
     add('--password', type=str, help='Password of the account which sends alerts.\n'
                                      '! If not provided - alerts will not be sent')
+    add('--desc-like', type=str, default='%',
+        help="How the `description` column should look like to be included in the measurements.\n"
+             "! Default: '%%'")
     add('--exec-env-desc-like', type=str, default='%develop%',
         help="How the execution_environment_description column should look like to  be included in the measurements.\n"
              "! Default: '%%develop%%'")
@@ -72,11 +75,13 @@ def grafana_renderer_image_download(url: str, bearer_token: str, save_path: Path
     return save_path
 
 
-def get_grafana_renderer_url(testcase_hash: str) -> str:
+def get_grafana_renderer_url(testcase_hash: str, args: argparse.Namespace) -> str:
     return f'http://benchmark-results.pl.syncad.com:3000/render/d-solo/J7MP5gA7k/testcase-by-hash?orgId=1' \
-           f'&from=now-7d' \
+           f'&from=now-14d' \
            f'&to=now' \
            f'&var-hash={testcase_hash}' \
+           f"&var-desc_like={args.desc_like.replace('%', '%25')}" \
+           f"&var-exec_env_desc_like={args.exec_env_desc_like.replace('%', '%25')}" \
            f'&panelId=17' \
            f'&width=1920' \
            f'&height=1080' \
@@ -86,7 +91,7 @@ def get_grafana_renderer_url(testcase_hash: str) -> str:
 def get_grafana_dashboard_url(testcase_hash: str) -> str:
     return f'http://benchmark-results.pl.syncad.com:3000/d/J7MP5gA7k/testcase-by-hash?orgId=1' \
            f'&var-hash={testcase_hash}' \
-           f'&from=now-7d' \
+           f'&from=now-14d' \
            f'&to=now'
 
 
@@ -155,6 +160,7 @@ async def main():
         measurement = dict(await database.query_row(f"SELECT * FROM get_testcase_zscore("
                                                     f"'{testcase['hash']}',"
                                                     f"{args.num_of_last_benchmarks},"
+                                                    f"'{args.desc_like}',"
                                                     f"'{args.exec_env_desc_like}')"))
 
         convert_dict_decimals_to_floats_with_k_places(measurement, 3)
@@ -164,13 +170,13 @@ async def main():
             log.warning(' | measurement Z_SCORE value is NONE')
             continue
 
-        if measurement['z_score'] <= args.limit_value:
+        if abs(measurement['z_score']) <= args.limit_value:
             continue
 
         log.warning(f' | Z_SCORE over LIMIT value  --- measurement is {measurement}')
         log.warning(f' | benchmark description is {benchmark_desc}')
 
-        url = get_grafana_renderer_url(testcase['hash'])
+        url = get_grafana_renderer_url(testcase['hash'], args)
         save_path = grafana_renderer_image_download(url=url,
                                                     bearer_token=args.auth_token,
                                                     save_path=Path(__file__).parent)
