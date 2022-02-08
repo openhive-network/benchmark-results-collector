@@ -34,18 +34,18 @@ def runtime_args() -> dict:
 
 
 def main():
-    subprocess.run(['python3', '-m', 'pytest', ROOT_PATH / 'tests'])
+    subprocess.run(['python3', '-m', 'pytest', ROOT_PATH / 'tests'], check=True)
     files = sorted(list((Path(__file__).parent / 'files').glob('*.json')))
     args = runtime_args()
 
-    for f in files:
-        specific = {'-j': str(f.stem), '-f': str(f)}
+    for file in files:
+        specific = {'-j': str(file.stem), '-f': str(file)}
         args.update(specific)
 
         args_list = list(sum(args.items(), ()))  # convert list of tuples to flat list
         print(args_list)
 
-        subprocess.run(['python3', ROOT_PATH / 'benchmark_results_collector/main.py', *args_list])
+        subprocess.run(['python3', ROOT_PATH / 'benchmark_results_collector/main.py', *args_list], check=True)
 
 
 if __name__ == '__main__':
