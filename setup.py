@@ -7,7 +7,6 @@ setup(
     author='mzebrak',
     author_email='mzebrak@syncad.com',
     packages=['benchmark_results_collector'],
-    version='1.1',
     setup_requires=[
         'wheel'
     ],

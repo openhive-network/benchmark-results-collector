@@ -74,7 +74,7 @@ Lint code:
   script:
     - echo [Running pylint]
     - pip install . pylint~=2.12.2
-    - pylint benchmark_results_collector/ tests/
+    - find . -type f -name "*.py" | xargs pylint
 
 Fetch artifacts by api:
   stage: collect
