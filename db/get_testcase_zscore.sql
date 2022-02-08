@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION get_testcase_zscore(p_hash testcase.hash % TYPE, num_of_last_benchmarks INTEGER, branch_like TEXT)
+CREATE OR REPLACE FUNCTION get_testcase_zscore(p_hash testcase.hash % TYPE, num_of_last_benchmarks INTEGER, desc_like TEXT, exec_env_desc_like TEXT)
 RETURNS TABLE (measurement_timestamp timestamp without time zone, job_id BIGINT, last_value BIGINT, avg_value NUMERIC, stddev_value NUMERIC, z_score NUMERIC)
 AS $$
    WITH measurement AS(
@@ -16,7 +16,8 @@ AS $$
                     value
             FROM benchmark_results_collector_merged
             WHERE hash=p_hash
-            AND execution_environment_description LIKE branch_like
+            AND description ILIKE desc_like
+            AND execution_environment_description ILIKE exec_env_desc_like
             ORDER BY measurement_timestamp DESC
             LIMIT num_of_last_benchmarks)
             ORDER BY measurement_timestamp DESC)
