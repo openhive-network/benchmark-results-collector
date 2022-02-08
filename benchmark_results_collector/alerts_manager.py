@@ -41,11 +41,13 @@ def init_argparse(args) -> argparse.Namespace:
                                      formatter_class=argparse.RawTextHelpFormatter)
 
     add = parser.add_argument
-    add('-l', '--limit-value', type=int, default=1, help='Limit value.\n'
-                                                         "! Default: 1")
+    add('-z', '--zscore-limit', type=float, default=None, help='Z-SCORE limit value.\n'
+                                                               "! Default: None\n"
+                                                               "! (for each testcase,"
+                                                               " the table value assigned to it will be compared)")
     add('-n', '--num-of-last-benchmarks', type=int, default=10, help='Number of last benchmarks to calculate z_score.\n'
                                                                      '! Default: 10')
-    add('-a', '--auth-token', type=str, help='Grafana authentication token.')
+    add('--bearer-token', type=str, help='Grafana api key bearer token.')
     add('--email', type=str, help='Email address of the account which sends alerts.\n'
                                   '! If not provided - alerts will not be sent')
     add('--password', type=str, help='Password of the account which sends alerts.\n'
@@ -54,7 +56,7 @@ def init_argparse(args) -> argparse.Namespace:
         help="How the `description` column should look like to be included in the measurements.\n"
              "! Default: '%%'")
     add('--exec-env-desc-like', type=str, default='%develop%',
-        help="How the execution_environment_description column should look like to  be included in the measurements.\n"
+        help="How the `execution_environment_description` column should look like to be included in the measurements.\n"
              "! Default: '%%develop%%'")
     add('--notify', type=str, nargs="*", help="Email addresses to be notified. Multiple allowed.")
 
@@ -110,7 +112,7 @@ def get_message(testcase: dict, measurement: dict, benchmark_description: dict, 
 
     message = f"{':warning: ' if destination is ROCKET_CHAT else ''}The testcase with hash `{testcase['hash']}`" \
               f" has z_score [<b>{measurement['z_score']}</b>]" \
-              f" above the limit [<b>{args.limit_value}</b>]<br><br>" \
+              f" above the limit [<b>{args.zscore_limit}</b>]<br><br>" \
               f"<b>BENCHMARK DETAILS</b><br>" \
               f"<b>job id:</b> {benchmark_description['job_id']}<br>" \
               f"<b>timestamp:</b> {benchmark_description['timestamp']}<br>" \
@@ -136,7 +138,7 @@ def get_message(testcase: dict, measurement: dict, benchmark_description: dict, 
 
 
 def connect_with_info_channels(args: argparse.Namespace) -> Optional[tuple[RocketChat, SMTP]]:
-    if args.email and args.password and args.auth_token:
+    if args.email and args.password:
         rocket = RocketChat(args.email, args.password, server_url=ROCKET_CHAT_SERVER)
         smtp = SMTP(server=SMTP_SERVER, username=args.email, password=args.password)
         return rocket, smtp
@@ -152,6 +154,7 @@ async def main():
     database = await Db.create(args.database_url)
     testcases = await database.query_all(f'SELECT * from get_testcases_by_job_id({args.job_id});')
     benchmark_desc = dict(await database.query_row(f"SELECT * FROM benchmark_description WHERE job_id={args.job_id}"))
+    log.info(f' | benchmark description is {benchmark_desc}')
 
     for index, testcase in enumerate(testcases):
         log.info(f'================| TESTCASE no. {index} |================')
@@ -170,20 +173,24 @@ async def main():
             log.warning(' | measurement Z_SCORE value is NONE')
             continue
 
-        if abs(measurement['z_score']) <= args.limit_value:
+        if abs(measurement['z_score']) <= args.zscore_limit:
             continue
 
-        log.warning(f' | Z_SCORE over LIMIT value  --- measurement is {measurement}')
-        log.warning(f' | benchmark description is {benchmark_desc}')
+        log.warning(f" | Z_SCORE [{measurement['z_score']}] over LIMIT value  --- measurement is {measurement}")
+
+        if not args.bearer_token:
+            log.warning(' | CHART WILL NOT BE DOWNLOADED BECAUSE LAUNCH PARAMETER IS MISSING')
+            log.warning(f' | --bearer-token={args.bearer_token}')
+            continue
 
         url = get_grafana_renderer_url(testcase['hash'], args)
         save_path = grafana_renderer_image_download(url=url,
-                                                    bearer_token=args.auth_token,
+                                                    bearer_token=args.bearer_token,
                                                     save_path=Path(__file__).parent)
 
         if not (rocket or smtp):
             log.warning(' | ALERT WILL NOT BE SENT BECAUSE LAUNCH PARAMETER IS MISSING')
-            log.warning(f' | --email={args.email} --password={args.password} --auth-token={args.auth_token}')
+            log.warning(f' | --email={args.email} --password={args.password} --bearer-token={args.bearer_token}')
             continue
 
         rocket_message = get_message(testcase, measurement, benchmark_desc, args, ROCKET_CHAT)
