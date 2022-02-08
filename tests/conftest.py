@@ -11,7 +11,7 @@ from sqlalchemy.engine import URL
 from benchmark_results_collector import common, sync_log_mode
 from benchmark_results_collector.db_adapter import Db
 from benchmark_results_collector.sync_log_mode import InfoType
-from tests.test_common import PATH_OF_MIXED_SYNC_LOGS
+from tests.constants import PATH_OF_MIXED_SYNC_LOGS
 
 MappedDbData = common.MappedDbData
 
@@ -157,6 +157,7 @@ def sql_select_all() -> str:
            " t.method," \
            " t.params," \
            " t.hash," \
+           " t.zscore_limit," \
            " bv.measurement_timestamp," \
            " bv.value," \
            " bv.unit" \

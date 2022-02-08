@@ -77,9 +77,10 @@ class Db:
     async def _query(conn, sql, **kwargs):
         """Send a query off to SQLAlchemy."""
         try:
-            sql = str(sqlalchemy.text(sql).
-                      bindparams(**kwargs).
-                      compile(dialect=sqlalchemy.dialects.postgresql.dialect(), compile_kwargs={"literal_binds": True}))
+            sql = str(sqlalchemy.text(sql)
+                      .bindparams(**kwargs)
+                      .compile(compile_kwargs={'literal_binds': True})
+                      )
 
             before = perf()
             result = await conn.execute(sql)

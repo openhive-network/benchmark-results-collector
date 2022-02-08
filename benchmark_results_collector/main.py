@@ -1,6 +1,6 @@
 import argparse
 import asyncio
-import datetime
+import datetime as dt
 import logging
 from pathlib import Path
 import socket
@@ -35,7 +35,7 @@ def init_argparse(args) -> argparse.Namespace:
     return parser.parse_args(args)
 
 
-async def insert_benchmark_description(database: Db, args: argparse.Namespace, timestamp: datetime.datetime):
+async def insert_benchmark_description(database: Db, args: argparse.Namespace, timestamp: dt.datetime):
     await common.insert_row(database,
                             table='public.benchmark_description',
                             cols_args={'job_id': args.job_id,
@@ -53,7 +53,7 @@ async def insert_benchmark_description(database: Db, args: argparse.Namespace, t
 
 async def main():
     start = perf()
-    timestamp = datetime.datetime.now(datetime.timezone.utc)
+    timestamp = dt.datetime.now(dt.timezone.utc)
     timestamp = timestamp.replace(microsecond=round(timestamp.microsecond / 1000) * 1000)  # 1ms precision
 
     args = init_argparse(sys.argv[1:])

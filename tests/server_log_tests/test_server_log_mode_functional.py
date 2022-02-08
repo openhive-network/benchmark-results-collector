@@ -7,11 +7,10 @@ import datetime as dt
 from pathlib import Path
 import socket
 
-import pytest
-
 from benchmark_results_collector import main, server_log_mode
 from benchmark_results_collector.db_adapter import Db
-from tests.test_common import PATH_OF_MIXED_SERVER_LOGS
+import pytest
+from tests.constants import PATH_OF_MIXED_SERVER_LOGS, ZSCORE_LIMIT_DEFAULT
 
 
 @pytest.mark.asyncio
@@ -46,8 +45,8 @@ async def test_server_log_mode(
     testcase3 = ('bridge', 'get_account_posts', '{"sort": "blog", "account": "steemit"}',
                  'e67acec4eef88c4e462efea6846004ad0487d20982f537d4e7bd87da3b50d730')
 
-    assert actual == [(*benchmark, *testcase1, testcase_timestamps['1'], 74, time_unit),
-                      (*benchmark, *testcase1, testcase_timestamps['2'], 74, time_unit),
-                      (*benchmark, *testcase1, testcase_timestamps['3'], 74, time_unit),
-                      (*benchmark, *testcase2, testcase_timestamps['4'], 15, time_unit),
-                      (*benchmark, *testcase3, testcase_timestamps['5'], 26, time_unit)]
+    assert actual == [(*benchmark, *testcase1, ZSCORE_LIMIT_DEFAULT, testcase_timestamps['1'], 74, time_unit),
+                      (*benchmark, *testcase1, ZSCORE_LIMIT_DEFAULT, testcase_timestamps['2'], 74, time_unit),
+                      (*benchmark, *testcase1, ZSCORE_LIMIT_DEFAULT, testcase_timestamps['3'], 74, time_unit),
+                      (*benchmark, *testcase2, ZSCORE_LIMIT_DEFAULT, testcase_timestamps['4'], 15, time_unit),
+                      (*benchmark, *testcase3, ZSCORE_LIMIT_DEFAULT, testcase_timestamps['5'], 26, time_unit)]
