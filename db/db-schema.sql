@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.testcase
     caller text NOT NULL,
     method text NOT NULL,
     params text NOT NULL,
+    zscore_limit numeric NOT NULL DEFAULT 1,
     PRIMARY KEY (hash)
 );
 

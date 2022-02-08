@@ -7,15 +7,14 @@ import datetime as dt
 from pathlib import Path
 import socket
 
-import pytest
-
 from benchmark_results_collector import main, replay_benchmark_mode
 from benchmark_results_collector.db_adapter import Db
-from tests.test_common import PATH_OF_SAMPLE_REPLAY_LOGS
+import pytest
+from tests.constants import PATH_OF_SAMPLE_REPLAY_LOGS, ZSCORE_LIMIT_DEFAULT
 
 
 @pytest.mark.asyncio
-async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_args: list[str], ):
+async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_args: list[str]):
     # pylint: disable=too-many-locals
 
     time_unit = 'ms'
@@ -79,22 +78,18 @@ async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_
                                            '{"block": 5000000}',
                                            '531550150b907e96d74110fb20d23d06eb568b8435cb190e80262544ed9a183e',)
 
-    expected = [(*benchmark, *partial_measurement_real_time1, timestamp, 451206, time_unit),
-                (*benchmark, *partial_measurement_cpu_time1, timestamp, 167582, time_unit),
-                (*benchmark, *partial_measurement_current_memory_usage1, timestamp, 25969088, mem_unit),
-                (*benchmark, *partial_measurement_peak_memory_usage1, timestamp, 526610236, mem_unit),
+    assert actual == [(*benchmark, *partial_measurement_real_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 451206, time_unit),
+                      (*benchmark, *partial_measurement_cpu_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 167582, time_unit),
+                      (*benchmark, *partial_measurement_current_memory_usage1, ZSCORE_LIMIT_DEFAULT, timestamp, 25969088, mem_unit),
+                      (*benchmark, *partial_measurement_peak_memory_usage1, ZSCORE_LIMIT_DEFAULT, timestamp, 526610236, mem_unit),
 
-                (*benchmark, *partial_measurement_real_time2, timestamp, 671, time_unit),
-                (*benchmark, *partial_measurement_cpu_time2, timestamp, 671, time_unit),
-                (*benchmark, *partial_measurement_current_memory_usage2, timestamp, 25969088, mem_unit),
-                (*benchmark, *partial_measurement_peak_memory_usage2, timestamp, 526610236, mem_unit),
+                      (*benchmark, *partial_measurement_real_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 671, time_unit),
+                      (*benchmark, *partial_measurement_cpu_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 671, time_unit),
+                      (*benchmark, *partial_measurement_current_memory_usage2, ZSCORE_LIMIT_DEFAULT, timestamp, 25969088, mem_unit),
+                      (*benchmark, *partial_measurement_peak_memory_usage2, ZSCORE_LIMIT_DEFAULT, timestamp, 526610236, mem_unit),
 
-                (*benchmark, *total_measurement_real_time, timestamp, 877896, time_unit),
-                (*benchmark, *total_measurement_cpu_time, timestamp, 560396, time_unit),
-                (*benchmark, *total_measurement_current_memory_usage, timestamp, 7183280, mem_unit),
-                (*benchmark, *total_measurement_peak_memory_usage, timestamp, 7183280, mem_unit),
-                ]
-
-    print(expected)
-    print(actual)
-    assert actual == expected
+                      (*benchmark, *total_measurement_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 877896, time_unit),
+                      (*benchmark, *total_measurement_cpu_time, ZSCORE_LIMIT_DEFAULT, timestamp, 560396, time_unit),
+                      (*benchmark, *total_measurement_current_memory_usage, ZSCORE_LIMIT_DEFAULT, timestamp, 7183280, mem_unit),
+                      (*benchmark, *total_measurement_peak_memory_usage, ZSCORE_LIMIT_DEFAULT, timestamp, 7183280, mem_unit),
+                      ]

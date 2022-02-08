@@ -1,19 +1,12 @@
 from __future__ import annotations
 
 import datetime as dt
-from pathlib import Path
-from typing import Final
 
 import pytest
 
 from benchmark_results_collector import common, main
 from benchmark_results_collector.db_adapter import Db
-
-MOCKED_DATA_DIRECTORY: Final[Path] = Path(__file__).parent / 'mock_data'
-PATH_OF_INVALID_SERVER_LOGS: Final[Path] = MOCKED_DATA_DIRECTORY / 'server_log/sample_invalid.log'
-PATH_OF_MIXED_SERVER_LOGS: Final[Path] = MOCKED_DATA_DIRECTORY / 'server_log/sample_mixed.log'
-PATH_OF_MIXED_SYNC_LOGS: Final[Path] = MOCKED_DATA_DIRECTORY / 'sync_log/sample_mixed.log'
-PATH_OF_SAMPLE_REPLAY_LOGS: Final[Path] = MOCKED_DATA_DIRECTORY / 'replay_benchmark/sample.json'
+from tests.constants import PATH_OF_MIXED_SERVER_LOGS
 
 
 def test_args_parsing():

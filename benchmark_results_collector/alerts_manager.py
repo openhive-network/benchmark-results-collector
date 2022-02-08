@@ -103,7 +103,7 @@ def convert_dict_decimals_to_floats_with_k_places(dictionary: dict, k: int = 2):
             dictionary[key] = float(round(dictionary[key], k))
 
 
-def get_message(testcase: dict, measurement: dict, benchmark_description: dict, args: argparse.Namespace,
+def get_message(testcase: dict, measurement: dict, benchmark_description: dict, zscore_limit: float,
                 destination: Destination) -> str:
     if destination is ROCKET_CHAT:
         link = f":arrow_right: **[GRAFANA DASHBOARD]({get_grafana_dashboard_url(testcase['hash'])})** :arrow_left:"
@@ -112,7 +112,7 @@ def get_message(testcase: dict, measurement: dict, benchmark_description: dict, 
 
     message = f"{':warning: ' if destination is ROCKET_CHAT else ''}The testcase with hash `{testcase['hash']}`" \
               f" has z_score [<b>{measurement['z_score']}</b>]" \
-              f" above the limit [<b>{args.zscore_limit}</b>]<br><br>" \
+              f" above the limit [<b>{zscore_limit}</b>]<br><br>" \
               f"<b>BENCHMARK DETAILS</b><br>" \
               f"<b>job id:</b> {benchmark_description['job_id']}<br>" \
               f"<b>timestamp:</b> {benchmark_description['timestamp']}<br>" \
@@ -170,13 +170,16 @@ async def main():
         log.debug(f" | Z_SCORE={measurement['z_score']}  --- testcase is {testcase}")
 
         if measurement['z_score'] is None:  # when z_score cannot be calculated (no rows or stddev=0)
-            log.warning(' | measurement Z_SCORE value is NONE')
+            log.warning(' | measurement Z_SCORE could not be calculated')
             continue
 
-        if abs(measurement['z_score']) <= args.zscore_limit:
+        zscore_limit = args.zscore_limit or float(testcase['zscore_limit'])
+
+        if abs(measurement['z_score']) <= zscore_limit:
             continue
 
-        log.warning(f" | Z_SCORE [{measurement['z_score']}] over LIMIT value  --- measurement is {measurement}")
+        log.warning(
+            f" | Z_SCORE [{measurement['z_score']}] over LIMIT [{zscore_limit}]value  --- measurement is {measurement}")
 
         if not args.bearer_token:
             log.warning(' | CHART WILL NOT BE DOWNLOADED BECAUSE LAUNCH PARAMETER IS MISSING')
@@ -193,7 +196,7 @@ async def main():
             log.warning(f' | --email={args.email} --password={args.password} --bearer-token={args.bearer_token}')
             continue
 
-        rocket_message = get_message(testcase, measurement, benchmark_desc, args, ROCKET_CHAT)
+        rocket_message = get_message(testcase, measurement, benchmark_desc, zscore_limit, ROCKET_CHAT)
         rocket.rooms_upload(rid=ROCKET_CHAT_CHANNEL_ID, file=save_path, msg=rocket_message)
         log.info(' | ROCKETCHAT MESSAGE HAS BEEN SENT')
 
@@ -202,7 +205,7 @@ async def main():
             log.warning(f' | --notify={args.notify}')
             continue
 
-        email_message = get_message(testcase, measurement, benchmark_desc, args, EMAIL)
+        email_message = get_message(testcase, measurement, benchmark_desc, zscore_limit, EMAIL)
         smtp.send_mail(send_from='benchmark-results-collector',
                        send_to=args.notify,
                        subject=f"Testcase {testcase['hash']} [z_score={measurement['z_score']}]",
