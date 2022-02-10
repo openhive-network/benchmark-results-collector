@@ -3,12 +3,9 @@ from __future__ import annotations
 import dataclasses
 import datetime
 from hashlib import sha256
-import logging
 from pathlib import Path
 
 from benchmark_results_collector.db_adapter import Db
-
-log = logging.getLogger(__name__)
 
 
 @dataclasses.dataclass
