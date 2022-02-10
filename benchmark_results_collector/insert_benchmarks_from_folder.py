@@ -21,7 +21,7 @@ POSTGRES_PASSWORD: Final[str] = 'devdevdev'
 POSTGRES_DBNAME: Final[str] = 'benchmark_results'
 
 EXT: Final[list[str]] = ['.txt', '.log', '.json']
-FILES_FOLDER: Final[Path] = Path('./files')
+FILES_FOLDER: Final[Path] = Path('../files')
 
 
 def runtime_args() -> dict:

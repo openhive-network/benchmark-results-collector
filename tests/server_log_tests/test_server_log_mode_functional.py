@@ -7,8 +7,9 @@ import datetime as dt
 from pathlib import Path
 import socket
 
-from benchmark_results_collector import main, server_log_mode
-from benchmark_results_collector.db_adapter import Db
+from benchmark_results_collector import collect_benchmark_results
+from benchmark_results_collector.private import common, server_log_mode
+from benchmark_results_collector.private.db_adapter import Db
 import pytest
 from tests.constants import PATH_OF_MIXED_SERVER_LOGS, ZSCORE_LIMIT_DEFAULT
 
@@ -25,10 +26,10 @@ async def test_server_log_mode(
                          '-f', str(PATH_OF_MIXED_SERVER_LOGS),
                          ])
 
-    args = main.init_argparse(startup_args)
+    args = collect_benchmark_results.init_argparse(startup_args)
     timestamp = dt.datetime.now()
 
-    await main.insert_benchmark_description(database=database, args=args, timestamp=timestamp)
+    await common.insert_benchmark_description(database=database, args=args, timestamp=timestamp)
     await server_log_mode.main(database=database, file=Path(args.file), benchmark_id=args.job_id)
 
     actual = await database.query_all(sql_select_all)

@@ -13,9 +13,9 @@ from typing import Final, Optional, Sequence
 import requests
 from rocketchat_API.rocketchat import RocketChat
 
-from benchmark_results_collector.db_adapter import Db
-from benchmark_results_collector.logger import logger_setup
-from benchmark_results_collector.smtp_adapter import SMTP
+from benchmark_results_collector.private.db_adapter import Db
+from benchmark_results_collector.private.logger import logger_setup
+from benchmark_results_collector.private.smtp_adapter import SMTP
 
 DEFAULT_DOWNLOAD_PATH: Final[Path] = Path().home()
 

@@ -1,4 +1,4 @@
-from benchmark_results_collector import replay_benchmark_mode
+from benchmark_results_collector.private import replay_benchmark_mode
 
 
 def test_remove_unused_key_from_dict(sample_measurement):

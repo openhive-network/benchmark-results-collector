@@ -1,6 +1,6 @@
 import datetime as dt
 
-from benchmark_results_collector import server_log_mode
+from benchmark_results_collector.private import server_log_mode
 
 
 def test_server_log_single_line_parsing_format1():

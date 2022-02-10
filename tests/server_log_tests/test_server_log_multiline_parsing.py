@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from benchmark_results_collector import server_log_mode
-from benchmark_results_collector.common import MappedDbData
+from benchmark_results_collector.private import server_log_mode
+from benchmark_results_collector.private.common import MappedDbData
 from tests.constants import PATH_OF_INVALID_SERVER_LOGS, PATH_OF_MIXED_SERVER_LOGS
 
 
