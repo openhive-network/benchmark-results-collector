@@ -20,6 +20,9 @@ POSTGRES_USER: Final[str] = 'postgres'
 POSTGRES_PASSWORD: Final[str] = 'devdevdev'
 POSTGRES_DBNAME: Final[str] = 'benchmark_results'
 
+EXT: Final[list[str]] = ['.txt', '.log', '.json']
+FILES_FOLDER: Final[Path] = Path('./files')
+
 
 def runtime_args() -> dict:
     return {
@@ -34,8 +37,8 @@ def runtime_args() -> dict:
 
 
 def main():
-    subprocess.run(['python3', '-m', 'pytest', ROOT_PATH / 'tests'], check=True)
-    files = sorted(list((Path(__file__).parent / 'files').glob('*.json')))
+    files = sorted(filter(lambda path: path.suffix in EXT, FILES_FOLDER.glob('*')))
+
     args = runtime_args()
 
     for file in files:
