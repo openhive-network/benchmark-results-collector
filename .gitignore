@@ -5,3 +5,5 @@ __pycache__/
 venv/
 *.pyc
 scripts/files/*.json
+scripts/files/*.txt
+scripts/files/*.log
