@@ -5,16 +5,16 @@ import logging
 from pathlib import Path
 import socket
 import sys
-from time import perf_counter as perf
+from typing import Sequence
 
 from benchmark_results_collector import common, replay_benchmark_mode, server_log_mode, sync_log_mode
 from benchmark_results_collector.db_adapter import Db
+from benchmark_results_collector.logger import logger_setup
 
-logging.basicConfig(level=logging.INFO)
-log = logging.getLogger()
+log = logging.getLogger('benchmark_results_collector')
 
 
-def init_argparse(args) -> argparse.Namespace:
+def init_argparse(args: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description='Parse a benchmark log file.',
                                      formatter_class=argparse.RawTextHelpFormatter)
     add = parser.add_argument
@@ -52,12 +52,12 @@ async def insert_benchmark_description(database: Db, args: argparse.Namespace, t
 
 
 async def main():
-    start = perf()
+    start = perf_counter()
     timestamp = dt.datetime.now(dt.timezone.utc)
     timestamp = timestamp.replace(microsecond=round(timestamp.microsecond / 1000) * 1000)  # 1ms precision
 
     args = init_argparse(sys.argv[1:])
-    log.info(f' | [START ARGS]={vars(args)}')
+    log.info(f'[START ARGS]={vars(args)}')
     log.info('------------------------------------------------------')
 
     database = await Db.create(args.database_url)
@@ -65,10 +65,10 @@ async def main():
     await insert_benchmark_description(database, args, timestamp)
 
     if args.mode == 1:
-        log.info(' | [MODE]=SERVER_LOG')
+        log.info('[MODE]=SERVER_LOG')
         await server_log_mode.main(database=database, file=Path(args.file), benchmark_id=args.job_id)
     elif args.mode == 2:
-        log.info(' | [MODE]=SYNC_LOG')
+        log.info('[MODE]=SYNC_LOG')
         # no multiple testcases with same hash for one benchmark_description, so we don't need to distinguish them
         await sync_log_mode.main(
             database=database,
@@ -77,7 +77,7 @@ async def main():
             measurement_timestamp=timestamp,
         )
     elif args.mode == 3:
-        log.info('[ | [MODE]=REPLAY_BENCHMARK')
+        log.info('[MODE]=REPLAY_BENCHMARK')
         # no multiple testcases with same hash for one benchmark_description, so we don't need to distinguish them
         await replay_benchmark_mode.main(
             database=database,
@@ -88,8 +88,9 @@ async def main():
 
     database.close()
     await database.wait_closed()
-    log.info(f'Execution time: {perf() - start:.6f}s')
+    log.info(f'Execution time: {perf_counter() - start:.6f}s')
 
 
 if __name__ == '__main__':
+    logger_setup()
     asyncio.run(main())

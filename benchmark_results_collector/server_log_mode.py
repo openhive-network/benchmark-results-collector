@@ -10,7 +10,7 @@ from benchmark_results_collector import common
 from benchmark_results_collector.db_adapter import Db
 
 MappedDbData = common.MappedDbData
-log = logging.getLogger(__name__)
+log = logging.getLogger('benchmark_results_collector')
 
 
 def parse_log_line(line: str) -> Optional[dict]:

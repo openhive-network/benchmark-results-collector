@@ -7,8 +7,7 @@ from aiopg.sa import create_engine
 import sqlalchemy.dialects
 from sqlalchemy.engine.url import make_url
 
-logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
-log = logging.getLogger(__name__)
+log = logging.getLogger('benchmark_results_collector')
 
 
 class Db:
@@ -84,7 +83,7 @@ class Db:
 
             before = perf()
             result = await conn.execute(sql)
-            log.info(f'{perf() - before:.6f}s | {sql}')
+            log.info(f'{perf() - before:.6f}s - {sql}')
             return result
         except Exception as exception:
             log.warning(f'[SQL-ERR] {exception.__class__.__name__} in query {sql}')
