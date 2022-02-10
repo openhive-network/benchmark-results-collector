@@ -1,18 +1,20 @@
 from __future__ import annotations
 
+import argparse
 import dataclasses
-import datetime
+import datetime as dt
 from hashlib import sha256
 from pathlib import Path
+import socket
 
-from benchmark_results_collector.db_adapter import Db
+from benchmark_results_collector.private.db_adapter import Db
 
 
 @dataclasses.dataclass
 class MappedDbData:
     # pylint: disable=too-many-instance-attributes
 
-    measurement_timestamp: datetime.datetime
+    measurement_timestamp: dt.datetime
     caller: str
     method: str
     params: str
@@ -50,6 +52,22 @@ class MappedDbData:
     async def insert(self, database: Db, benchmark_id: int) -> None:
         await self.insert_into_testcase_table(database)
         await self.insert_into_benchmark_values_table(database, benchmark_id)
+
+
+async def insert_benchmark_description(database: Db, args: argparse.Namespace, timestamp: dt.datetime):
+    await insert_row(database,
+                     table='public.benchmark_description',
+                     cols_args={'job_id': args.job_id,
+                                'description': args.desc,
+                                'execution_environment_description': args.exec_env_desc,
+                                'timestamp': timestamp,
+                                'server_name': args.server_name,
+                                'app_version': args.app_version,
+                                'testsuite_version': args.testsuite_version,
+                                'runner': socket.gethostname(),
+                                },
+                     additional=' ON CONFLICT (job_id) DO NOTHING',
+                     )
 
 
 def get_lines_from_log_file(file_path: Path) -> list[str]:
@@ -105,5 +123,5 @@ def distinguish_objects_having_same_hash(objects: list) -> None:
             id_ += 1
 
 
-def convert_millis_to_datetime(millis: int) -> datetime.datetime:
-    return datetime.datetime.fromtimestamp(millis / 1000, tz=datetime.timezone.utc).replace(tzinfo=None)
+def convert_millis_to_datetime(millis: int) -> dt.datetime:
+    return dt.datetime.fromtimestamp(millis / 1000, tz=dt.timezone.utc).replace(tzinfo=None)

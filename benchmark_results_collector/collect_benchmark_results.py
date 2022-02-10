@@ -3,13 +3,13 @@ import asyncio
 import datetime as dt
 import logging
 from pathlib import Path
-import socket
 import sys
+from time import perf_counter
 from typing import Sequence
 
-from benchmark_results_collector import common, replay_benchmark_mode, server_log_mode, sync_log_mode
-from benchmark_results_collector.db_adapter import Db
-from benchmark_results_collector.logger import logger_setup
+from benchmark_results_collector.private import common, replay_benchmark_mode, server_log_mode, sync_log_mode
+from benchmark_results_collector.private.db_adapter import Db
+from benchmark_results_collector.private.logger import logger_setup
 
 log = logging.getLogger('benchmark_results_collector')
 
@@ -35,22 +35,6 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
     return parser.parse_args(args)
 
 
-async def insert_benchmark_description(database: Db, args: argparse.Namespace, timestamp: dt.datetime):
-    await common.insert_row(database,
-                            table='public.benchmark_description',
-                            cols_args={'job_id': args.job_id,
-                                       'description': args.desc,
-                                       'execution_environment_description': args.exec_env_desc,
-                                       'timestamp': timestamp,
-                                       'server_name': args.server_name,
-                                       'app_version': args.app_version,
-                                       'testsuite_version': args.testsuite_version,
-                                       'runner': socket.gethostname(),
-                                       },
-                            additional=' ON CONFLICT (job_id) DO NOTHING',
-                            )
-
-
 async def main():
     start = perf_counter()
     timestamp = dt.datetime.now(dt.timezone.utc)
@@ -62,7 +46,7 @@ async def main():
 
     database = await Db.create(args.database_url)
 
-    await insert_benchmark_description(database, args, timestamp)
+    await common.insert_benchmark_description(database, args, timestamp)
 
     if args.mode == 1:
         log.info('[MODE]=SERVER_LOG')

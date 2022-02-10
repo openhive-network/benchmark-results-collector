@@ -4,22 +4,23 @@ import datetime as dt
 
 import pytest
 
-from benchmark_results_collector import common, main
-from benchmark_results_collector.db_adapter import Db
+from benchmark_results_collector import collect_benchmark_results
+from benchmark_results_collector.private import common
+from benchmark_results_collector.private.db_adapter import Db
 from tests.constants import PATH_OF_MIXED_SERVER_LOGS
 
 
 def test_args_parsing():
-    args = main.init_argparse(['-m', '1',
-                               '-j', '1',
-                               '-f', 'input/sample_mixed.log',
-                               '-db', 'testurl',
-                               '--desc', 'Test description',
-                               '--exec-env-desc', 'environment',
-                               '--server-name', 'server',
-                               '--app-version', '1.00',
-                               '--testsuite-version', '2.00',
-                               ])
+    args = collect_benchmark_results.init_argparse(['-m', '1',
+                                                    '-j', '1',
+                                                    '-f', 'input/sample_mixed.log',
+                                                    '-db', 'testurl',
+                                                    '--desc', 'Test description',
+                                                    '--exec-env-desc', 'environment',
+                                                    '--server-name', 'server',
+                                                    '--app-version', '1.00',
+                                                    '--testsuite-version', '2.00',
+                                                    ])
 
     assert args.mode == 1
     assert args.job_id == 1
@@ -33,11 +34,11 @@ def test_args_parsing():
 
 
 def test_args_parsing_defaults():
-    args = main.init_argparse(['-m', '1',
-                               '-j', '1',
-                               '-f', 'input/sample_mixed.log',
-                               '-db', 'testurl',
-                               ])
+    args = collect_benchmark_results.init_argparse(['-m', '1',
+                                                    '-j', '1',
+                                                    '-f', 'input/sample_mixed.log',
+                                                    '-db', 'testurl',
+                                                    ])
 
     assert args.mode == 1
     assert args.job_id == 1

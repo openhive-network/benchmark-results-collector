@@ -7,8 +7,9 @@ import datetime as dt
 from pathlib import Path
 import socket
 
-from benchmark_results_collector import main, replay_benchmark_mode
-from benchmark_results_collector.db_adapter import Db
+from benchmark_results_collector import collect_benchmark_results
+from benchmark_results_collector.private import common, replay_benchmark_mode
+from benchmark_results_collector.private.db_adapter import Db
 import pytest
 from tests.constants import PATH_OF_SAMPLE_REPLAY_LOGS, ZSCORE_LIMIT_DEFAULT
 
@@ -23,10 +24,10 @@ async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_
                          '-f', str(PATH_OF_SAMPLE_REPLAY_LOGS),
                          ])
 
-    args = main.init_argparse(startup_args)
+    args = collect_benchmark_results.init_argparse(startup_args)
     timestamp = dt.datetime.now()
 
-    await main.insert_benchmark_description(database=database, args=args, timestamp=timestamp)
+    await common.insert_benchmark_description(database=database, args=args, timestamp=timestamp)
     await replay_benchmark_mode.main(
         database=database,
         file=Path(args.file),

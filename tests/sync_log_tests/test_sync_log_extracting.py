@@ -1,4 +1,4 @@
-from benchmark_results_collector.sync_log_mode import extract_interesting_log_strings, InfoType
+from benchmark_results_collector.private.sync_log_mode import extract_interesting_log_strings, InfoType
 
 CREATING_INDEXES: InfoType = InfoType.CREATING_INDEXES
 BLOCKS_INFO: InfoType = InfoType.BLOCKS_INFO

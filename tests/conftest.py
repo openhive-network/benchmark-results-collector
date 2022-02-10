@@ -8,9 +8,9 @@ import pytest
 from pytest_postgresql import factories
 from sqlalchemy.engine import URL
 
-from benchmark_results_collector import common, sync_log_mode
-from benchmark_results_collector.db_adapter import Db
-from benchmark_results_collector.sync_log_mode import InfoType
+from benchmark_results_collector.private import common, sync_log_mode
+from benchmark_results_collector.private.db_adapter import Db
+from benchmark_results_collector.private.sync_log_mode import InfoType
 from tests.constants import PATH_OF_MIXED_SYNC_LOGS
 
 MappedDbData = common.MappedDbData

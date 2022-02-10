@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 from typing import Final, Union
 
-from benchmark_results_collector import common
-from benchmark_results_collector.db_adapter import Db
+from benchmark_results_collector.private import common
+from benchmark_results_collector.private.db_adapter import Db
 
 MappedDbData = common.MappedDbData
 

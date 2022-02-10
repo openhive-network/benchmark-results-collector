@@ -9,8 +9,9 @@ import socket
 
 import pytest
 
-from benchmark_results_collector import main, sync_log_mode
-from benchmark_results_collector.db_adapter import Db
+from benchmark_results_collector import collect_benchmark_results
+from benchmark_results_collector.private import common, sync_log_mode
+from benchmark_results_collector.private.db_adapter import Db
 from tests.constants import PATH_OF_MIXED_SYNC_LOGS, ZSCORE_LIMIT_DEFAULT
 
 
@@ -23,10 +24,10 @@ async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: li
                          '-f', str(PATH_OF_MIXED_SYNC_LOGS),
                          ])
 
-    args = main.init_argparse(startup_args)
+    args = collect_benchmark_results.init_argparse(startup_args)
     timestamp = datetime.datetime.now()
 
-    await main.insert_benchmark_description(database=database, args=args, timestamp=timestamp)
+    await common.insert_benchmark_description(database=database, args=args, timestamp=timestamp)
     await sync_log_mode.main(
         database=database,
         file=Path(args.file),

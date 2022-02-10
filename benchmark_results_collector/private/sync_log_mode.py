@@ -8,8 +8,8 @@ from pathlib import Path
 import re
 from typing import ClassVar, Final, Optional, Union
 
-from benchmark_results_collector import common
-from benchmark_results_collector.db_adapter import Db
+from benchmark_results_collector.private import common
+from benchmark_results_collector.private.db_adapter import Db
 
 MappedDbData = common.MappedDbData
 
