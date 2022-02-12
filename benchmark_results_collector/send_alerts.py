@@ -41,8 +41,9 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
                                                                "Default: 'None' (for each testcase, the table value "
                                                                "assigned to it will be compared)")
 
-    add('-n', '--num-of-last-benchmarks', type=int, default=10, help='Number of last benchmarks to calculate z_score.\n'
-                                                                     'Default: 10')
+    add('--interval', type=str, default='30d', help='Time period during which the measurements will be taken into'
+                                                    ' account for the calculation of the zscore\n'
+                                                    "Default: '30d'")
     add('--bearer-token', type=str, help='Grafana api key bearer token.')
     add('--email', type=str, help='Email address of the account which sends alerts.\n'
                                   'If not provided - alerts will not be sent')
@@ -80,6 +81,7 @@ def get_grafana_renderer_url(testcase_hash: str, args: argparse.Namespace) -> st
            f'&var-hash={testcase_hash}' \
            f"&var-desc_like={args.desc_like.replace('%', '%25')}" \
            f"&var-exec_env_desc_like={args.exec_env_desc_like.replace('%', '%25')}" \
+           f"&var-zscore_interval={args.interval}" \
            f'&panelId=17' \
            f'&width=1920' \
            f'&height=1080' \
@@ -163,7 +165,7 @@ async def main():
         testcase = dict(testcase)
         measurement = dict(await database.query_row(f"SELECT * FROM get_testcase_zscore("
                                                     f"'{testcase['hash']}',"
-                                                    f"{args.num_of_last_benchmarks},"
+                                                    f"'{args.interval}',"
                                                     f"'{args.desc_like}',"
                                                     f"'{args.exec_env_desc_like}')"))
 
