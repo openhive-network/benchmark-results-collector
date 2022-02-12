@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION get_testcase_zscore(p_hash testcase.hash % TYPE, num_of_last_benchmarks INTEGER, desc_like TEXT, exec_env_desc_like TEXT)
+CREATE OR REPLACE FUNCTION get_testcase_zscore(p_hash testcase.hash % TYPE, p_interval INTERVAL, desc_like TEXT, exec_env_desc_like TEXT)
 RETURNS TABLE (measurement_timestamp timestamp without time zone, job_id BIGINT, last_value BIGINT, avg_value NUMERIC, stddev_value NUMERIC, z_score NUMERIC)
 AS $$
    WITH measurement AS(
@@ -18,8 +18,8 @@ AS $$
             WHERE hash=p_hash
             AND description ILIKE desc_like
             AND execution_environment_description ILIKE exec_env_desc_like
-            ORDER BY measurement_timestamp DESC
-            LIMIT num_of_last_benchmarks)
+			AND measurement_timestamp > now() - p_interval
+            ORDER BY measurement_timestamp DESC)
             ORDER BY measurement_timestamp DESC)
         SELECT 	(MAX(ARRAY[EXTRACT('epoch' FROM measurement_timestamp), job_id, value])) AS last,
                 AVG(value) as avg_value,
