@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime
+import json
 import logging
 import sys
 from time import perf_counter
@@ -64,6 +65,35 @@ def parse_timestamp_millis_to_datetime(timestamp: int) -> datetime.datetime:
 
 def parse_datetime_to_timestamp_millis(datetime_: datetime.datetime) -> int:
     return round(datetime_.timestamp() * 10 ** 3)
+
+
+def post_annotation(bearer_token: str, data: dict) -> dict:
+    headers = {'Authorization': f'Bearer {bearer_token}',
+               'Content-Type': 'application/json',
+               }
+
+    return requests.post(url=ANNOTATIONS_ENDPOINT, headers=headers, data=json.dumps(data)).json()
+
+
+def create_annotation_body(timestamp: int, args: argparse.Namespace, benchmark_description: dict):
+    dashboard_id = {'dashboardId': args.dashboard_id} if args.dashboard_id else {}
+    panel_id = {'panelId': args.panel_id} if args.panel_id else {}
+
+    return {
+        **dashboard_id,
+        **panel_id,
+        "time": timestamp,
+        "text": create_annotation_text(benchmark_description),
+        'tags': args.tags
+    }
+
+
+def create_annotation_text(benchmark_description):
+    return f"Release [{benchmark_description['app_version']}]<br>" \
+           f"description: [{benchmark_description['description']}]<br>" \
+           f"exec env description: [{benchmark_description['execution_environment_description']}]<br>" \
+           f"app version: [{benchmark_description['app_version']}]<br>" \
+           f"testsuite version: [{benchmark_description['testsuite_version']}]"
 
 
 async def main():
