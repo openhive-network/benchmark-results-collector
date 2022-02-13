@@ -7,7 +7,7 @@ import pytest
 from benchmark_results_collector import collect_benchmark_results
 from benchmark_results_collector.private import common
 from benchmark_results_collector.private.db_adapter import Db
-from tests.constants import PATH_OF_MIXED_SERVER_LOGS
+from tests.collect_benchmark_results_tests.constants import PATH_OF_MIXED_SERVER_LOGS
 
 
 def test_args_parsing():

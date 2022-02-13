@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from benchmark_results_collector.private import server_log_mode
 from benchmark_results_collector.private.common import MappedDbData
-from tests.constants import PATH_OF_INVALID_SERVER_LOGS, PATH_OF_MIXED_SERVER_LOGS
+from tests.collect_benchmark_results_tests.constants import PATH_OF_INVALID_SERVER_LOGS, PATH_OF_MIXED_SERVER_LOGS
 
 
 def test_server_log_parsing_and_mapping(mock_mapped_list: list[MappedDbData]):

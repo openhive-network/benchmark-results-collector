@@ -11,11 +11,11 @@ from sqlalchemy.engine import URL
 from benchmark_results_collector.private import common, sync_log_mode
 from benchmark_results_collector.private.db_adapter import Db
 from benchmark_results_collector.private.sync_log_mode import InfoType
-from tests.constants import PATH_OF_MIXED_SYNC_LOGS
+from tests.collect_benchmark_results_tests.constants  import PATH_OF_MIXED_SYNC_LOGS
 
 MappedDbData = common.MappedDbData
 
-DB_SCHEMA: Final = Path(__file__).parent.parent / 'db/db-schema.sql'
+DB_SCHEMA: Final = Path(__file__).parent.parent.parent / 'db/db-schema.sql'
 
 postgresql_external = factories.postgresql_noproc()
 postgresql = factories.postgresql("postgresql_external", load=[str(DB_SCHEMA)])

@@ -12,7 +12,7 @@ import pytest
 from benchmark_results_collector import collect_benchmark_results
 from benchmark_results_collector.private import common, sync_log_mode
 from benchmark_results_collector.private.db_adapter import Db
-from tests.constants import PATH_OF_MIXED_SYNC_LOGS, ZSCORE_LIMIT_DEFAULT
+from tests.collect_benchmark_results_tests.constants  import PATH_OF_MIXED_SYNC_LOGS, ZSCORE_LIMIT_DEFAULT
 
 
 @pytest.mark.asyncio
