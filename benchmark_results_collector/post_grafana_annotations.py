@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime
 import logging
 import sys
 from time import perf_counter
-from typing import Final, Sequence
+from typing import Final, Sequence, Union
 import urllib.parse
+
+import requests
 
 from benchmark_results_collector.private.db_adapter import Db
 from benchmark_results_collector.private.logger import logger_setup
@@ -36,6 +39,31 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
                                      " in any dashboard that adds the Grafana annotations data source")
 
     return parser.parse_args(args)
+
+
+def get_all_annotations(bearer_token: str) -> Union[dict, list]:
+    response = requests.get(url=ANNOTATIONS_ENDPOINT, headers={'Authorization': f'Bearer {bearer_token}'}).json()
+
+    for annotation in response:
+        parse_annotation_timestamps_to_datetimes(annotation)
+
+    return response
+
+
+def parse_annotation_timestamps_to_datetimes(annotation: dict) -> dict:
+    annotation['created'] = parse_timestamp_millis_to_datetime(annotation['created'])
+    annotation['updated'] = parse_timestamp_millis_to_datetime(annotation['updated'])
+    annotation['time'] = parse_timestamp_millis_to_datetime(annotation['time'])
+    annotation['timeEnd'] = parse_timestamp_millis_to_datetime(annotation['timeEnd'])
+    return annotation
+
+
+def parse_timestamp_millis_to_datetime(timestamp: int) -> datetime.datetime:
+    return datetime.datetime.fromtimestamp(timestamp / 1000, tz=datetime.timezone.utc)
+
+
+def parse_datetime_to_timestamp_millis(datetime_: datetime.datetime) -> int:
+    return round(datetime_.timestamp() * 10 ** 3)
 
 
 async def main():
