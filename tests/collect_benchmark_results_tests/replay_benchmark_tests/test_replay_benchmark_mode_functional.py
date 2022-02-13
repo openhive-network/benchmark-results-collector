@@ -11,13 +11,11 @@ from benchmark_results_collector import collect_benchmark_results
 from benchmark_results_collector.private import common, replay_benchmark_mode
 from benchmark_results_collector.private.db_adapter import Db
 import pytest
-from tests.constants import PATH_OF_SAMPLE_REPLAY_LOGS, ZSCORE_LIMIT_DEFAULT
+from tests.collect_benchmark_results_tests.constants import PATH_OF_SAMPLE_REPLAY_LOGS, ZSCORE_LIMIT_DEFAULT
 
 
 @pytest.mark.asyncio
 async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_args: list[str]):
-    # pylint: disable=too-many-locals
-
     time_unit = 'ms'
     mem_unit = 'kB'
     startup_args.extend(['-m', '1',

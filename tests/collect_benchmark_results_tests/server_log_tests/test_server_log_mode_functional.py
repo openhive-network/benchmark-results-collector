@@ -11,7 +11,7 @@ from benchmark_results_collector import collect_benchmark_results
 from benchmark_results_collector.private import common, server_log_mode
 from benchmark_results_collector.private.db_adapter import Db
 import pytest
-from tests.constants import PATH_OF_MIXED_SERVER_LOGS, ZSCORE_LIMIT_DEFAULT
+from tests.collect_benchmark_results_tests.constants import PATH_OF_MIXED_SERVER_LOGS, ZSCORE_LIMIT_DEFAULT
 
 
 @pytest.mark.asyncio
