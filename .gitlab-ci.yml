@@ -61,6 +61,7 @@ Test benchmark results collector:
       --postgresql-port=$PORT
       --postgresql-user=$USER
       --postgresql-password=$PASS
+      --bearer-token=$GRAFANA_BEARER_TOKEN
       --junitxml=report.xml
   artifacts:
     when: always
