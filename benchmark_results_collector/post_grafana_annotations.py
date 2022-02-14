@@ -42,8 +42,9 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
     return parser.parse_args(args)
 
 
-def get_all_annotations(bearer_token: str) -> Union[dict, list]:
-    response = requests.get(url=ANNOTATIONS_ENDPOINT, headers={'Authorization': f'Bearer {bearer_token}'}).json()
+def get_all_annotations(bearer_token: str, params: str = None) -> Union[dict, list]:
+    response = requests.get(url=urllib.parse.urljoin(base=ANNOTATIONS_ENDPOINT, url=params),
+                            headers={'Authorization': f'Bearer {bearer_token}'}).json()
 
     for annotation in response:
         parse_annotation_timestamps_to_datetimes(annotation)
@@ -99,7 +100,23 @@ def create_annotation_text(benchmark_description):
 async def main():
     start = perf_counter()
     args = init_argparse(sys.argv[1:])
+    timestamp = parse_datetime_to_timestamp_millis(datetime.datetime.now(tz=datetime.timezone.utc))
+
     database = await Db.create(args.database_url)
+
+    benchmark_description = await database.query_row(f"SELECT * FROM benchmark_description WHERE id={args.job_id}")
+    log.info(f"Benchmark description: {benchmark_description}")
+
+    annotation = create_annotation_body(timestamp=timestamp,
+                                        args=args,
+                                        benchmark_description=benchmark_description,
+                                        )
+
+    response = post_annotation(bearer_token=args.bearer_token, data=annotation)
+    log.info(f"Annotation with ID {response['id']} added")
+
+    added = get_all_annotations(bearer_token=args.bearer_token, params=f'?from={timestamp}&to={timestamp}')
+    log.info(f'\n{json.dumps(added, indent=4, sort_keys=True, default=str)}')
 
     database.close()
     await database.wait_closed()
