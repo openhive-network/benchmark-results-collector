@@ -28,26 +28,31 @@ class MappedDbData:
         self.hash_ = calculate_hash(self.caller, self.method, self.params)
 
     async def insert_into_testcase_table(self, database: Db) -> None:
-        await insert_row(database,
-                         table='public.testcase',
-                         cols_args={'hash': self.hash_,
-                                    'caller': self.caller,
-                                    'method': self.method,
-                                    'params': self.params,
-                                    },
-                         additional=' ON CONFLICT (hash) DO NOTHING;',
-                         )
+        await insert_row(
+            database=database,
+            table='public.testcase',
+            cols_args={
+                'hash': self.hash_,
+                'caller': self.caller,
+                'method': self.method,
+                'params': self.params,
+            },
+            additional=' ON CONFLICT (hash) DO NOTHING;',
+        )
 
     async def insert_into_benchmark_values_table(self, database: Db, benchmark_id: int) -> None:
-        await insert_row(database,
-                         table='public.benchmark_values',
-                         cols_args={'benchmark_description_id': benchmark_id,
-                                    'testcase_hash': self.hash_,
-                                    'occurrence_number': self.id_,
-                                    'measurement_timestamp': self.measurement_timestamp,
-                                    'value': self.value,
-                                    'unit': self.unit,
-                                    })
+        await insert_row(
+            database=database,
+            table='public.benchmark_values',
+            cols_args={
+                'benchmark_description_id': benchmark_id,
+                'testcase_hash': self.hash_,
+                'occurrence_number': self.id_,
+                'measurement_timestamp': self.measurement_timestamp,
+                'value': self.value,
+                'unit': self.unit,
+            },
+        )
 
     async def insert(self, database: Db, benchmark_id: int) -> None:
         await self.insert_into_testcase_table(database)
@@ -55,19 +60,21 @@ class MappedDbData:
 
 
 async def insert_benchmark_description(database: Db, args: argparse.Namespace, timestamp: dt.datetime):
-    await insert_row(database,
-                     table='public.benchmark_description',
-                     cols_args={'job_id': args.job_id,
-                                'description': args.desc,
-                                'execution_environment_description': args.exec_env_desc,
-                                'timestamp': timestamp,
-                                'server_name': args.server_name,
-                                'app_version': args.app_version,
-                                'testsuite_version': args.testsuite_version,
-                                'runner': socket.gethostname(),
-                                },
-                     additional=' ON CONFLICT (job_id) DO NOTHING',
-                     )
+    await insert_row(
+        database=database,
+        table='public.benchmark_description',
+        cols_args={
+            'job_id': args.job_id,
+            'description': args.desc,
+            'execution_environment_description': args.exec_env_desc,
+            'timestamp': timestamp,
+            'server_name': args.server_name,
+            'app_version': args.app_version,
+            'testsuite_version': args.testsuite_version,
+            'runner': socket.gethostname(),
+        },
+        additional=' ON CONFLICT (job_id) DO NOTHING',
+    )
 
 
 def get_lines_from_log_file(file_path: Path) -> list[str]:

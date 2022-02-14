@@ -1,4 +1,4 @@
-from __future__ import annotations  # pylint: disable=duplicate-code
+from __future__ import annotations
 
 import dataclasses
 import datetime as dt
@@ -57,44 +57,49 @@ class ParsedBlockIndexerInfo:
         ]
 
     def processing_blocks_partial_time(self) -> dict:
-        return {'caller': self.caller,
-                'method': f'processing_{self.block_count}_blocks_real_time',
-                'params': json.dumps({"from": self.range_from, "to": self.range_to}),
-                'value': round(self.processing_n_blocks_time * 10 ** 3),
-                'unit': self.time_unit,
-                }
+        return {
+            'caller': self.caller,
+            'method': f'processing_{self.block_count}_blocks_real_time',
+            'params': json.dumps({'from': self.range_from, "to": self.range_to}),
+            'value': round(self.processing_n_blocks_time * 10**3),
+            'unit': self.time_unit,
+        }
 
     def processing_blocks_total_elapsed_time(self) -> dict:
-        return {'caller': self.caller,
-                'method': 'processing_blocks_total_real_time',
-                'params': json.dumps({"block": self.range_to}),
-                'value': round(self.processing_total_time * 10 ** 3),
-                'unit': self.time_unit,
-                }
+        return {
+            'caller': self.caller,
+            'method': 'processing_blocks_total_real_time',
+            'params': json.dumps({'block': self.range_to}),
+            'value': round(self.processing_total_time * 10**3),
+            'unit': self.time_unit,
+        }
 
     def memory_usage_physical(self) -> dict:
-        return {'caller': self.caller,
-                'method': 'memory_usage_physical',
-                'params': json.dumps({"block": self.range_to}),
-                'value': round(self.physical_memory),
-                'unit': self.mem_unit,
-                }
+        return {
+            'caller': self.caller,
+            'method': 'memory_usage_physical',
+            'params': json.dumps({'block': self.range_to}),
+            'value': round(self.physical_memory),
+            'unit': self.mem_unit,
+        }
 
     def memory_usage_virtual(self) -> dict:
-        return {'caller': self.caller,
-                'method': 'memory_usage_virtual',
-                'params': json.dumps({"block": self.range_to}),
-                'value': round(self.virtual_memory),
-                'unit': self.mem_unit,
-                }
+        return {
+            'caller': self.caller,
+            'method': 'memory_usage_virtual',
+            'params': json.dumps({'block': self.range_to}),
+            'value': round(self.virtual_memory),
+            'unit': self.mem_unit,
+        }
 
     def memory_usage_shared(self) -> dict:
-        return {'caller': self.caller,
-                'method': 'memory_usage_shared',
-                'params': json.dumps({"block": self.range_to}),
-                'value': round(self.shared_memory),
-                'unit': self.mem_unit,
-                }
+        return {
+            'caller': self.caller,
+            'method': 'memory_usage_shared',
+            'params': json.dumps({'block': self.range_to}),
+            'value': round(self.shared_memory),
+            'unit': self.mem_unit,
+        }
 
 
 @dataclasses.dataclass
@@ -109,12 +114,13 @@ class ParsedSummaryDbOperation:
         return [MappedDbData(**self.type_total_elapsed_time(), measurement_timestamp=measurement_timestamp)]
 
     def type_total_elapsed_time(self) -> dict:
-        return {'caller': self.caller,
-                'method': f'{self.info_type.value}_real_time',
-                'params': '',
-                'value': round(self.total_time * 10 ** 3),
-                'unit': self.time_unit,
-                }
+        return {
+            'caller': self.caller,
+            'method': f'{self.info_type.value}_real_time',
+            'params': '',
+            'value': round(self.total_time * 10**3),
+            'unit': self.time_unit,
+        }
 
 
 @dataclasses.dataclass
@@ -129,12 +135,13 @@ class ParsedPartialDbOperation:
         return [MappedDbData(**self.type_partial_time(), measurement_timestamp=measurement_timestamp)]
 
     def type_partial_time(self) -> dict:
-        return {'caller': self.caller,
-                'method': f'{self.info_type.value}_cpu_time',
-                'params': json.dumps({"table_name": self.table_name}),
-                'value': round(self.total_time * 10 ** 3),
-                'unit': self.time_unit,
-                }
+        return {
+            'caller': self.caller,
+            'method': f'{self.info_type.value}_cpu_time',
+            'params': json.dumps({'table_name': self.table_name}),
+            'value': round(self.total_time * 10**3),
+            'unit': self.time_unit,
+        }
 
 
 def extract_interesting_log_strings(text: str) -> dict[InfoType, list]:
@@ -143,43 +150,45 @@ def extract_interesting_log_strings(text: str) -> dict[InfoType, list]:
     block_info_regex = r'.*\nINFO - hive\.indexer\.sync - \[INITIAL SYNC\] .*\n(?:.*\n){2}.*'
     filling_data_regex = r'INFO - hive\.utils\.stats - Total final operations time\n((?:.*seconds\n)*.*\n.*)'
 
-    return {CREATING_INDEXES: re.findall(creating_indexes_regex, text),
-            BLOCKS_INFO: re.findall(block_info_regex, text),
-            FILLING_DATA: re.findall(filling_data_regex, text),
-            }
+    return {
+        CREATING_INDEXES: re.findall(creating_indexes_regex, text),
+        BLOCKS_INFO: re.findall(block_info_regex, text),
+        FILLING_DATA: re.findall(filling_data_regex, text),
+    }
 
 
 def parse_database_operation(lines: list[str], info_type: InfoType) -> Optional[ParsedSummaryDbOperation]:
     """Parses lines about `creating indexes` or `filling data`"""
     partial_regex = r'INFO - hive.utils.stats - `(.*)`: Processed final operations in ([\.\d]*) seconds'
-    summary_regex = r'INFO - hive.db.db_state - Elapsed time: ([\.\d]*)s. Calculated elapsed time: [\.\d]*s. ' \
-                    r'Difference: [-\.\d]*s'
+    summary_regex = (
+        r'INFO - hive.db.db_state - Elapsed time: ([\.\d]*)s. Calculated elapsed time: [\.\d]*s. '
+        r'Difference: [-\.\d]*s'
+    )
 
     partials = []
     for line in lines:
         if match := re.match(partial_regex, line):
-            partials.append(ParsedPartialDbOperation(info_type=info_type,
-                                                     table_name=match[1],
-                                                     total_time=float(match[2]),
-                                                     ))
+            partials.append(
+                ParsedPartialDbOperation(info_type=info_type, table_name=match[1], total_time=float(match[2]))
+            )
         elif match := re.match(summary_regex, line):
-            return ParsedSummaryDbOperation(info_type=info_type,
-                                            total_time=float(match[1]),
-                                            partials=partials,
-                                            )
+            return ParsedSummaryDbOperation(info_type=info_type, total_time=float(match[1]), partials=partials)
     return None
 
 
 def parse_blocks_info(lines: list[str]) -> Optional[ParsedBlockIndexerInfo]:
     """Parses lines about `blocks info`"""
-    current_block = processing_n_blocks_time = processing_total_time = physical_memory = virtual_memory \
-        = shared_memory = mem_unit = None
+    current_block = (
+        processing_n_blocks_time
+    ) = processing_total_time = physical_memory = virtual_memory = shared_memory = mem_unit = None
 
     processing_n_blocks_regex = r'INFO - hive\.indexer\.blocks - \[PROCESS MULTI\] (\d*) blocks in ([\.\d]*)s'
     current_block_regex = r'INFO - hive\.indexer\.sync - \[INITIAL SYNC\] Got block (\d*) .*'
     processing_total_time_regex = r'INFO - hive\.indexer\.sync - \[INITIAL SYNC\] Time elapsed: ([\.\d]*)s'
-    memory_usage_regex = r'INFO - hive\.indexer\.sync - memory usage report: physical_memory = ([\.\d]*) (.*),' \
-                         r' virtual_memory = ([\.\d]*) (.*), shared_memory = ([\.\d]*) (.*)'
+    memory_usage_regex = (
+        r'INFO - hive\.indexer\.sync - memory usage report: physical_memory = ([\.\d]*) (.*),'
+        r' virtual_memory = ([\.\d]*) (.*), shared_memory = ([\.\d]*) (.*)'
+    )
 
     for line in lines:
         if match := re.match(current_block_regex, line):
@@ -194,30 +203,42 @@ def parse_blocks_info(lines: list[str]) -> Optional[ParsedBlockIndexerInfo]:
             shared_memory = match[5]
             mem_unit = match[2] if match[2] == match[4] == match[6] else 'unknown'
 
-    if None in (current_block, processing_n_blocks_time, processing_total_time, physical_memory,
-                virtual_memory, shared_memory, mem_unit):
+    if None in (
+        current_block,
+        processing_n_blocks_time,
+        processing_total_time,
+        physical_memory,
+        virtual_memory,
+        shared_memory,
+        mem_unit,
+    ):
         return None
 
-    return ParsedBlockIndexerInfo(range_from=ParsedBlockIndexerInfo.last_block_number,
-                                  range_to=int(current_block),
-                                  processing_n_blocks_time=float(processing_n_blocks_time),
-                                  processing_total_time=float(processing_total_time),
-                                  physical_memory=float(physical_memory),
-                                  virtual_memory=float(virtual_memory),
-                                  shared_memory=float(shared_memory),
-                                  mem_unit=mem_unit,
-                                  )
+    return ParsedBlockIndexerInfo(
+        range_from=ParsedBlockIndexerInfo.last_block_number,
+        range_to=int(current_block),
+        processing_n_blocks_time=float(processing_n_blocks_time),
+        processing_total_time=float(processing_total_time),
+        physical_memory=float(physical_memory),
+        virtual_memory=float(virtual_memory),
+        shared_memory=float(shared_memory),
+        mem_unit=mem_unit,
+    )
 
 
-def parse_log_strings_to_objects(info_type: InfoType,
-                                 interesting_log_strings: list[str]
-                                 ) -> Union[list[ParsedSummaryDbOperation], list[ParsedBlockIndexerInfo]]:
+def parse_log_strings_to_objects(
+    info_type: InfoType, interesting_log_strings: list[str]
+) -> Union[list[ParsedSummaryDbOperation], list[ParsedBlockIndexerInfo]]:
     if info_type in (CREATING_INDEXES, FILLING_DATA):
-        return [parsed for text in interesting_log_strings if
-                (parsed := parse_database_operation(text.split('\n'), info_type)) is not None]
+        return [
+            parsed
+            for text in interesting_log_strings
+            if (parsed := parse_database_operation(text.split('\n'), info_type)) is not None
+        ]
     if info_type == BLOCKS_INFO:
-        return [parsed for text in interesting_log_strings if
-                (parsed := parse_blocks_info(text.split('\n'))) is not None]
+        return [
+            parsed for text in interesting_log_strings if (parsed := parse_blocks_info(text.split('\n'))) is not None
+        ]
     return []
 
 

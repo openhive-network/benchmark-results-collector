@@ -11,14 +11,16 @@ def test_timestamp_millis_to_datetime_parsing():
 
 
 def test_annotation_timestamps_to_datetimes_parsing():
-    annotation = {'created': TIMESTAMP_MILLIS,
-                  'updated': TIMESTAMP_MILLIS,
-                  'time': TIMESTAMP_MILLIS,
-                  'timeEnd': TIMESTAMP_MILLIS,
-                  }
+    annotation = {
+        'created': TIMESTAMP_MILLIS,
+        'updated': TIMESTAMP_MILLIS,
+        'time': TIMESTAMP_MILLIS,
+        'timeEnd': TIMESTAMP_MILLIS,
+    }
 
-    assert main.parse_annotation_timestamps_to_datetimes(annotation) == {'created': DATETIME,
-                                                                         'updated': DATETIME,
-                                                                         'time': DATETIME,
-                                                                         'timeEnd': DATETIME,
-                                                                         }
+    assert main.parse_annotation_timestamps_to_datetimes(annotation) == {
+        'created': DATETIME,
+        'updated': DATETIME,
+        'time': DATETIME,
+        'timeEnd': DATETIME,
+    }

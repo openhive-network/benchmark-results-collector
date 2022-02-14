@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import datetime as dt
 from pathlib import Path
-import socket
 
 from benchmark_results_collector import collect_benchmark_results
 from benchmark_results_collector.private import common, replay_benchmark_mode
@@ -15,12 +14,10 @@ from tests.collect_benchmark_results_tests.constants import PATH_OF_SAMPLE_REPLA
 
 
 @pytest.mark.asyncio
-async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_args: list[str]):
+async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_args: list[str], benchmark):
     time_unit = 'ms'
     mem_unit = 'kB'
-    startup_args.extend(['-m', '1',
-                         '-f', str(PATH_OF_SAMPLE_REPLAY_LOGS),
-                         ])
+    startup_args.extend(['-m', '1', '-f', str(PATH_OF_SAMPLE_REPLAY_LOGS)])
 
     args = collect_benchmark_results.init_argparse(startup_args)
     timestamp = dt.datetime.now()
@@ -35,9 +32,9 @@ async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_
 
     actual = await database.query_all(sql_select_all)
 
-    benchmark = ('functional test', 'mock db', timestamp, 'localhost',
-                 '1.0', '2.0', socket.gethostname())
+    benchmark = benchmark(timestamp=timestamp)
 
+    # fmt: off
     partial_measurement_real_time1 = ('replay_benchmark', 'partial_measurement_real_time',
                                       '{"block": 100000}',
                                       'dce238987d8e39aec85ab197d65c9c4052216d5f28a12c1bf8b53dca424e9cda')
@@ -75,20 +72,21 @@ async def test_replay_benchmark_mode(database: Db, sql_select_all: str, startup_
                                               'c008a5dc57dfa796dc00ef410235f91f780cc5cec5fe38f1cdb0e13e3b1f140d')
     total_measurement_peak_memory_usage = ('replay_benchmark', 'total_measurement_peak_memory_usage',
                                            '{"block": 5000000}',
-                                           '531550150b907e96d74110fb20d23d06eb568b8435cb190e80262544ed9a183e',)
+                                            '531550150b907e96d74110fb20d23d06eb568b8435cb190e80262544ed9a183e',)
 
-    assert actual == [(*benchmark, *partial_measurement_real_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 451206, time_unit),
-                      (*benchmark, *partial_measurement_cpu_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 167582, time_unit),
-                      (*benchmark, *partial_measurement_current_memory_usage1, ZSCORE_LIMIT_DEFAULT, timestamp, 25969088, mem_unit),
-                      (*benchmark, *partial_measurement_peak_memory_usage1, ZSCORE_LIMIT_DEFAULT, timestamp, 526610236, mem_unit),
+    assert actual == [
+        (*benchmark, *partial_measurement_real_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 451206, time_unit),
+        (*benchmark, *partial_measurement_cpu_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 167582, time_unit),
+        (*benchmark, *partial_measurement_current_memory_usage1, ZSCORE_LIMIT_DEFAULT, timestamp, 25969088, mem_unit),
+        (*benchmark, *partial_measurement_peak_memory_usage1, ZSCORE_LIMIT_DEFAULT, timestamp, 526610236, mem_unit),
 
-                      (*benchmark, *partial_measurement_real_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 671, time_unit),
-                      (*benchmark, *partial_measurement_cpu_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 671, time_unit),
-                      (*benchmark, *partial_measurement_current_memory_usage2, ZSCORE_LIMIT_DEFAULT, timestamp, 25969088, mem_unit),
-                      (*benchmark, *partial_measurement_peak_memory_usage2, ZSCORE_LIMIT_DEFAULT, timestamp, 526610236, mem_unit),
+        (*benchmark, *partial_measurement_real_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 671, time_unit),
+        (*benchmark, *partial_measurement_cpu_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 671, time_unit),
+        (*benchmark, *partial_measurement_current_memory_usage2, ZSCORE_LIMIT_DEFAULT, timestamp, 25969088, mem_unit),
+        (*benchmark, *partial_measurement_peak_memory_usage2, ZSCORE_LIMIT_DEFAULT, timestamp, 526610236, mem_unit),
 
-                      (*benchmark, *total_measurement_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 877896, time_unit),
-                      (*benchmark, *total_measurement_cpu_time, ZSCORE_LIMIT_DEFAULT, timestamp, 560396, time_unit),
-                      (*benchmark, *total_measurement_current_memory_usage, ZSCORE_LIMIT_DEFAULT, timestamp, 7183280, mem_unit),
-                      (*benchmark, *total_measurement_peak_memory_usage, ZSCORE_LIMIT_DEFAULT, timestamp, 7183280, mem_unit),
-                      ]
+        (*benchmark, *total_measurement_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 877896, time_unit),
+        (*benchmark, *total_measurement_cpu_time, ZSCORE_LIMIT_DEFAULT, timestamp, 560396, time_unit),
+        (*benchmark, *total_measurement_current_memory_usage, ZSCORE_LIMIT_DEFAULT, timestamp, 7183280, mem_unit),
+        (*benchmark, *total_measurement_peak_memory_usage, ZSCORE_LIMIT_DEFAULT, timestamp, 7183280, mem_unit),
+    ]

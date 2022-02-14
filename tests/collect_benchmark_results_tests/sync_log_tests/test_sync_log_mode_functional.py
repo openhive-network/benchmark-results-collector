@@ -5,24 +5,20 @@ from __future__ import annotations
 
 import datetime
 from pathlib import Path
-import socket
 
 import pytest
 
 from benchmark_results_collector import collect_benchmark_results
 from benchmark_results_collector.private import common, sync_log_mode
 from benchmark_results_collector.private.db_adapter import Db
-from tests.collect_benchmark_results_tests.constants  import PATH_OF_MIXED_SYNC_LOGS, ZSCORE_LIMIT_DEFAULT
+from tests.collect_benchmark_results_tests.constants import PATH_OF_MIXED_SYNC_LOGS, ZSCORE_LIMIT_DEFAULT
 
 
 @pytest.mark.asyncio
-async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: list[str]):
+async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: list[str], benchmark):
     time_unit = 'ms'
     mem_unit = 'MB'
-    startup_args.extend(['-m', '2',
-                         '-j', '33',
-                         '-f', str(PATH_OF_MIXED_SYNC_LOGS),
-                         ])
+    startup_args.extend(['-m', '2', '-j', '33', '-f', str(PATH_OF_MIXED_SYNC_LOGS)])
 
     args = collect_benchmark_results.init_argparse(startup_args)
     timestamp = datetime.datetime.now()
@@ -38,9 +34,9 @@ async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: li
 
     actual = await database.query_all(sql_select_all)
 
-    benchmark = ('functional test', 'mock db', timestamp, 'localhost',
-                 '1.0', '2.0', socket.gethostname())
+    benchmark = benchmark(timestamp=timestamp)
 
+    # fmt: off
     creating_indexes_cpu_time1 = ('hivemind_indexer', 'creating_indexes_cpu_time',
                                   '{"table_name": "hive_posts"}',
                                   '6a7d671e12fe84aa8e0edfb4f2118c00d6da1366af9d642fcfe19ce29ea97a97')
@@ -124,29 +120,30 @@ async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: li
                               '',
                               'd8f9040bcd74c9aec91506b331f5a713d1ce390c47e75c40fcaed707a0f2d84b')
 
-    assert actual == [(*benchmark, *creating_indexes_cpu_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 2085, time_unit),
-                      (*benchmark, *creating_indexes_cpu_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 2040, time_unit),
-                      (*benchmark, *creating_indexes_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 4100, time_unit),
+    assert actual == [
+        (*benchmark, *creating_indexes_cpu_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 2085, time_unit),
+        (*benchmark, *creating_indexes_cpu_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 2040, time_unit),
+        (*benchmark, *creating_indexes_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 4100, time_unit),
 
-                      (*benchmark, *processing_1000_blocks_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 56, time_unit),
-                      (*benchmark, *processing_blocks_total_real_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 169, time_unit),
-                      (*benchmark, *memory_usage_physical1, ZSCORE_LIMIT_DEFAULT, timestamp, 62, mem_unit),
-                      (*benchmark, *memory_usage_virtual1, ZSCORE_LIMIT_DEFAULT, timestamp, 1954, mem_unit),
-                      (*benchmark, *memory_usage_shared1, ZSCORE_LIMIT_DEFAULT, timestamp, 14, mem_unit),
+        (*benchmark, *processing_1000_blocks_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 56, time_unit),
+        (*benchmark, *processing_blocks_total_real_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 169, time_unit),
+        (*benchmark, *memory_usage_physical1, ZSCORE_LIMIT_DEFAULT, timestamp, 62, mem_unit),
+        (*benchmark, *memory_usage_virtual1, ZSCORE_LIMIT_DEFAULT, timestamp, 1954, mem_unit),
+        (*benchmark, *memory_usage_shared1, ZSCORE_LIMIT_DEFAULT, timestamp, 14, mem_unit),
 
-                      (*benchmark, *processing_3000_blocks_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 310, time_unit),
-                      (*benchmark, *processing_blocks_total_real_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 620, time_unit),
-                      (*benchmark, *memory_usage_physical2, ZSCORE_LIMIT_DEFAULT, timestamp, 65, mem_unit),
-                      (*benchmark, *memory_usage_virtual2, ZSCORE_LIMIT_DEFAULT, timestamp, 1928, mem_unit),
-                      (*benchmark, *memory_usage_shared2, ZSCORE_LIMIT_DEFAULT, timestamp, 15, mem_unit),
+        (*benchmark, *processing_3000_blocks_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 310, time_unit),
+        (*benchmark, *processing_blocks_total_real_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 620, time_unit),
+        (*benchmark, *memory_usage_physical2, ZSCORE_LIMIT_DEFAULT, timestamp, 65, mem_unit),
+        (*benchmark, *memory_usage_virtual2, ZSCORE_LIMIT_DEFAULT, timestamp, 1928, mem_unit),
+        (*benchmark, *memory_usage_shared2, ZSCORE_LIMIT_DEFAULT, timestamp, 15, mem_unit),
 
-                      (*benchmark, *processing_970_blocks_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 251, time_unit),
-                      (*benchmark, *processing_blocks_total_real_time3, ZSCORE_LIMIT_DEFAULT, timestamp, 464, time_unit),
-                      (*benchmark, *memory_usage_physical3, ZSCORE_LIMIT_DEFAULT, timestamp, 66, mem_unit),
-                      (*benchmark, *memory_usage_virtual3, ZSCORE_LIMIT_DEFAULT, timestamp, 1958, mem_unit),
-                      (*benchmark, *memory_usage_shared3, ZSCORE_LIMIT_DEFAULT, timestamp, 14, mem_unit),
+        (*benchmark, *processing_970_blocks_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 251, time_unit),
+        (*benchmark, *processing_blocks_total_real_time3, ZSCORE_LIMIT_DEFAULT, timestamp, 464, time_unit),
+        (*benchmark, *memory_usage_physical3, ZSCORE_LIMIT_DEFAULT, timestamp, 66, mem_unit),
+        (*benchmark, *memory_usage_virtual3, ZSCORE_LIMIT_DEFAULT, timestamp, 1958, mem_unit),
+        (*benchmark, *memory_usage_shared3, ZSCORE_LIMIT_DEFAULT, timestamp, 14, mem_unit),
 
-                      (*benchmark, *filling_data_cpu_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 132959, time_unit),
-                      (*benchmark, *filling_data_cpu_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 125678, time_unit),
-                      (*benchmark, *filling_data_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 164794, time_unit),
-                      ]
+        (*benchmark, *filling_data_cpu_time1, ZSCORE_LIMIT_DEFAULT, timestamp, 132959, time_unit),
+        (*benchmark, *filling_data_cpu_time2, ZSCORE_LIMIT_DEFAULT, timestamp, 125678, time_unit),
+        (*benchmark, *filling_data_real_time, ZSCORE_LIMIT_DEFAULT, timestamp, 164794, time_unit),
+    ]

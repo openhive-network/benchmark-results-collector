@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime as dt
 from pathlib import Path
+import socket
 from typing import Final
 
 import pytest
@@ -11,25 +12,25 @@ from sqlalchemy.engine import URL
 from benchmark_results_collector.private import common, sync_log_mode
 from benchmark_results_collector.private.db_adapter import Db
 from benchmark_results_collector.private.sync_log_mode import InfoType
-from tests.collect_benchmark_results_tests.constants  import PATH_OF_MIXED_SYNC_LOGS
+from tests.collect_benchmark_results_tests.constants import PATH_OF_MIXED_SYNC_LOGS
 
 MappedDbData = common.MappedDbData
 
 DB_SCHEMA: Final = Path(__file__).parent.parent.parent / 'db/db-schema.sql'
 
 postgresql_external = factories.postgresql_noproc()
-postgresql = factories.postgresql("postgresql_external", load=[str(DB_SCHEMA)])
+postgresql = factories.postgresql('postgresql_external', load=[str(DB_SCHEMA)])
 
 
 def mock_mapped(
-        measurement_timestamp: dt.datetime,
-        caller: str,
-        method: str,
-        params: str,
-        value: int,
-        unit: str,
-        id_: int = None,
-        hash_: str = None
+    measurement_timestamp: dt.datetime,
+    caller: str,
+    method: str,
+    params: str,
+    value: int,
+    unit: str,
+    id_: int = None,
+    hash_: str = None,
 ) -> MappedDbData:
     # pylint: disable=too-many-arguments
 
@@ -99,7 +100,7 @@ def mock_mapped_list(testcase_timestamps) -> list[MappedDbData]:
         testcase_single_content(measurement_timestamp=testcase_timestamps['3'], id_=1),
         testcase_4(id_=1),
         testcase_5(id_=1),
-        ]
+    ]
 
 
 @pytest.fixture
@@ -115,7 +116,7 @@ def mock_mapped_list_distinguished(testcase_timestamps) -> list[MappedDbData]:
     ]
 
 
-@pytest.fixture
+@pytest.fixture()
 def mock_testcase_row() -> dict[str, str]:
     return {
         'caller': 'bridge',
@@ -126,17 +127,18 @@ def mock_testcase_row() -> dict[str, str]:
 
 
 @pytest.mark.asyncio
-@pytest.fixture
+@pytest.fixture()
 async def database(postgresql) -> Db:
     # pylint: disable=redefined-outer-name
 
-    config = {'drivername': 'postgresql',
-              'username': postgresql.info.user,
-              'password': postgresql.info.password,
-              'host': postgresql.info.host,
-              'port': postgresql.info.port,
-              'database': postgresql.info.dbname,
-              }
+    config = {
+        'drivername': 'postgresql',
+        'username': postgresql.info.user,
+        'password': postgresql.info.password,
+        'host': postgresql.info.host,
+        'port': postgresql.info.port,
+        'database': postgresql.info.dbname,
+    }
     db_ = await Db.create(URL.create(**config))
 
     yield db_
@@ -144,49 +146,52 @@ async def database(postgresql) -> Db:
     await db_.wait_closed()
 
 
-@pytest.fixture
+@pytest.fixture()
 def sql_select_all() -> str:
-    return "SELECT b.description, " \
-           " b.execution_environment_description," \
-           " b.timestamp," \
-           " b.server_name," \
-           " b.app_version," \
-           " b.testsuite_version," \
-           " b.runner," \
-           " t.caller," \
-           " t.method," \
-           " t.params," \
-           " t.hash," \
-           " t.zscore_limit," \
-           " bv.measurement_timestamp," \
-           " bv.value," \
-           " bv.unit" \
-           " FROM" \
-           " public.benchmark_values bv" \
-           " JOIN public.benchmark_description b ON (bv.benchmark_description_id=b.job_id)" \
-           " JOIN public.testcase t ON (bv.testcase_hash = t.hash)"
+    return (
+        "SELECT b.description, "
+        " b.execution_environment_description,"
+        " b.timestamp,"
+        " b.server_name,"
+        " b.app_version,"
+        " b.testsuite_version,"
+        " b.runner,"
+        " t.caller,"
+        " t.method,"
+        " t.params,"
+        " t.hash,"
+        " t.zscore_limit,"
+        " bv.measurement_timestamp,"
+        " bv.value,"
+        " bv.unit"
+        " FROM"
+        " public.benchmark_values bv"
+        " JOIN public.benchmark_description b ON (bv.benchmark_description_id=b.job_id)"
+        " JOIN public.testcase t ON (bv.testcase_hash = t.hash)"
+    )
 
 
-@pytest.fixture
+@pytest.fixture()
 def interesting_sync_log_strings() -> dict[InfoType, list]:
     text = common.get_text_from_log_file(PATH_OF_MIXED_SYNC_LOGS)
     return sync_log_mode.extract_interesting_log_strings(text)
 
 
-@pytest.fixture
+@pytest.fixture()
 def sample_measurement() -> dict:
     return {
-        "block_number": 5000000,
-        "real_ms": 877896,
-        "cpu_ms": 560396,
-        "current_mem": 7183280,
-        "peak_mem": 7183280,
-        "index_memory_details_cntr": [],
+        'block_number': 5000000,
+        'real_ms': 877896,
+        'cpu_ms': 560396,
+        'current_mem': 7183280,
+        'peak_mem': 7183280,
+        'index_memory_details_cntr': [],
     }
 
 
-@pytest.fixture
+@pytest.fixture()
 def startup_args() -> list[str]:
+    # fmt: off
     return ['-j', '22',
             '-db', '',
             '--desc', 'functional test',
@@ -195,3 +200,20 @@ def startup_args() -> list[str]:
             '--app-version', '1.0',
             '--testsuite-version', '2.0',
             ]
+    # fmt: on
+
+
+@pytest.fixture()
+def benchmark():
+    def _benchmark(timestamp: dt.datetime):
+        return (
+            'functional test',
+            'mock db',
+            timestamp,
+            'localhost',
+            '1.0',
+            '2.0',
+            socket.gethostname(),
+        )
+
+    return _benchmark
