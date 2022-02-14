@@ -1,5 +1,5 @@
 stages:
-  - test and lint
+  - test and code anylysis
   - collect
   - alert
 
@@ -51,7 +51,7 @@ stages:
     - echo [Launching alerts manager SOURCE=$SOURCE]
 
 Test benchmark results collector:
-  stage: test and lint
+  stage: test and code anylysis
   extends: .configuration
   script:
     - echo [Testing the benchmark results collector]
@@ -69,13 +69,22 @@ Test benchmark results collector:
       junit: report.xml
 
 Lint code:
-  stage: test and lint
+  stage: test and code anylysis
   extends: .configuration
   allow_failure: true
   script:
     - echo [Running pylint]
     - pip install . pylint~=2.12.2
     - find . -type f -name "*.py" | xargs pylint
+
+Check code using black:
+  stage: test and code anylysis
+  extends: .configuration
+  allow_failure: true
+  script:
+    - echo [Running black]
+    - pip install . black~=22.1.0
+    - black . --check
 
 Fetch artifacts by api:
   stage: collect
