@@ -40,7 +40,7 @@ def parse_log_line(line: str) -> Optional[dict]:
         params = request['params']
 
     params_str = json.dumps(params)
-    total_time_int = round(float(match[3]) * 10 ** 3) if match[4] == 's' else round(float(match[3]))
+    total_time_int = round(float(match[3]) * 10**3) if match[4] == 's' else round(float(match[3]))
     unit = 'ms' if match[4] == 's' else 'unknown'
 
     return {

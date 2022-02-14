@@ -11,16 +11,28 @@ from tests.collect_benchmark_results_tests.constants import PATH_OF_MIXED_SERVER
 
 
 def test_args_parsing():
-    args = collect_benchmark_results.init_argparse(['-m', '1',
-                                                    '-j', '1',
-                                                    '-f', 'input/sample_mixed.log',
-                                                    '-db', 'testurl',
-                                                    '--desc', 'Test description',
-                                                    '--exec-env-desc', 'environment',
-                                                    '--server-name', 'server',
-                                                    '--app-version', '1.00',
-                                                    '--testsuite-version', '2.00',
-                                                    ])
+    args = collect_benchmark_results.init_argparse(
+        [
+            '-m',
+            '1',
+            '-j',
+            '1',
+            '-f',
+            'input/sample_mixed.log',
+            '-db',
+            'testurl',
+            '--desc',
+            'Test description',
+            '--exec-env-desc',
+            'environment',
+            '--server-name',
+            'server',
+            '--app-version',
+            '1.00',
+            '--testsuite-version',
+            '2.00',
+        ]
+    )
 
     assert args.mode == 1
     assert args.job_id == 1
@@ -34,11 +46,9 @@ def test_args_parsing():
 
 
 def test_args_parsing_defaults():
-    args = collect_benchmark_results.init_argparse(['-m', '1',
-                                                    '-j', '1',
-                                                    '-f', 'input/sample_mixed.log',
-                                                    '-db', 'testurl',
-                                                    ])
+    args = collect_benchmark_results.init_argparse(
+        ['-m', '1', '-j', '1', '-f', 'input/sample_mixed.log', '-db', 'testurl']
+    )
 
     assert args.mode == 1
     assert args.job_id == 1
@@ -62,7 +72,7 @@ def test_get_text_from_log_file():
 
 
 def test_calculating_hash(mock_testcase_row):
-    text = f'{mock_testcase_row["caller"]},{mock_testcase_row["method"]},{mock_testcase_row["parameters"]}'
+    text = f"{mock_testcase_row['caller']},{mock_testcase_row['method']},{mock_testcase_row['parameters']}"
     assert common.calculate_hash(text) == '3cb9508b3fdc131a32dd8085fd62e3718ffe03f09e031961c94f36d9b210ef84'
 
 
@@ -91,18 +101,20 @@ async def test_creating_tables(database: Db):
     result_rows = await database.query_all(sql)
     result = [r[0] for r in result_rows]
 
-    assert result in (['benchmark_description', 'benchmark_results_collector_merged', 'benchmark_values', 'testcase'],
-                      ['benchmark_description', 'benchmark_results_collector_merged', 'benchmark_values',
-                       'pg_stat_statements', 'testcase'])
+    assert result in (
+        ['benchmark_description', 'benchmark_results_collector_merged', 'benchmark_values', 'testcase'],
+        [
+            'benchmark_description',
+            'benchmark_results_collector_merged',
+            'benchmark_values',
+            'pg_stat_statements',
+            'testcase',
+        ],
+    )
 
 
 def test_converting_millis_to_datetime():
     millis = 1645172030604
-    assert common.convert_millis_to_datetime(millis) == dt.datetime(year=2022,
-                                                                    month=2,
-                                                                    day=18,
-                                                                    hour=8,
-                                                                    minute=13,
-                                                                    second=50,
-                                                                    microsecond=604000
-                                                                    )
+    assert common.convert_millis_to_datetime(millis) == dt.datetime(
+        year=2022, month=2, day=18, hour=8, minute=13, second=50, microsecond=604000
+    )

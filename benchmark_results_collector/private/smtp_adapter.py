@@ -21,8 +21,9 @@ class SMTP:
 
         self.smtp.login(username, password)
 
-    def send_mail(self, send_from: str, send_to: list[str], subject: str, message: str,
-                  files: Optional[list[Path]] = None) -> None:
+    def send_mail(
+        self, send_from: str, send_to: list[str], subject: str, message: str, files: Optional[list[Path]] = None
+    ) -> None:
         # pylint: disable=too-many-arguments
 
         files = [] if not files else files

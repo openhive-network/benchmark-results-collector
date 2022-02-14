@@ -39,17 +39,18 @@ class ParsedMeasurement:
     mem_unit: str = 'kB'
 
     def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[MappedDbData]:
-        return [MappedDbData(**self.type_real_time(), measurement_timestamp=measurement_timestamp),
-                MappedDbData(**self.type_cpu_time(), measurement_timestamp=measurement_timestamp),
-                MappedDbData(**self.type_current_memory_usage(), measurement_timestamp=measurement_timestamp),
-                MappedDbData(**self.type_peak_memory_usage(), measurement_timestamp=measurement_timestamp),
-                ]
+        return [
+            MappedDbData(**self.type_real_time(), measurement_timestamp=measurement_timestamp),
+            MappedDbData(**self.type_cpu_time(), measurement_timestamp=measurement_timestamp),
+            MappedDbData(**self.type_current_memory_usage(), measurement_timestamp=measurement_timestamp),
+            MappedDbData(**self.type_peak_memory_usage(), measurement_timestamp=measurement_timestamp),
+        ]
 
     def type_real_time(self) -> dict:
         return {
             'caller': self.caller,
             'method': f'{self.measurement_type.value}_real_time',
-            'params': json.dumps({"block": self.block_number}),
+            'params': json.dumps({'block': self.block_number}),
             'value': self.real_ms,
             'unit': self.time_unit,
         }
@@ -58,7 +59,7 @@ class ParsedMeasurement:
         return {
             'caller': self.caller,
             'method': f'{self.measurement_type.value}_cpu_time',
-            'params': json.dumps({"block": self.block_number}),
+            'params': json.dumps({'block': self.block_number}),
             'value': self.cpu_ms,
             'unit': self.time_unit,
         }
@@ -67,7 +68,7 @@ class ParsedMeasurement:
         return {
             'caller': self.caller,
             'method': f'{self.measurement_type.value}_current_memory_usage',
-            'params': json.dumps({"block": self.block_number}),
+            'params': json.dumps({'block': self.block_number}),
             'value': self.current_mem,
             'unit': self.mem_unit,
         }
@@ -76,7 +77,7 @@ class ParsedMeasurement:
         return {
             'caller': self.caller,
             'method': f'{self.measurement_type.value}_peak_memory_usage',
-            'params': json.dumps({"block": self.block_number}),
+            'params': json.dumps({'block': self.block_number}),
             'value': self.peak_mem,
             'unit': self.mem_unit,
         }

@@ -15,8 +15,11 @@ log = logging.getLogger('benchmark_results_collector')
 
 
 def init_argparse(args: Sequence[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description='Parse a benchmark log file.',
-                                     formatter_class=argparse.RawTextHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description='Parse a benchmark log file.', formatter_class=argparse.RawTextHelpFormatter
+    )
+
+    # fmt: off
     add = parser.add_argument
     add('--desc', type=str, default='', help='Benchmark description.')
     add('--exec-env-desc', type=str, default='', help='Execution environment description.')
@@ -27,11 +30,12 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
     req = parser.add_argument_group('required arguments')
     add = req.add_argument
     add('-j', '--job-id', type=int, required=True, help='Job (benchmark) ID.')
-    add('-m', '--mode', type=int, required=True, choices=[1, 2, 3],
-        help='1 - SERVER_LOG,\n2 - SYNC_LOG,\n3 - REPLAY_BENCHMARK')
     add('-f', '--file', type=str, required=True, metavar='FILE_PATH', help='Source .log / .json file path.')
     add('-db', '--database-url', type=str, required=True, metavar='URL', help='Database URL.')
-
+    add('-m', '--mode', type=int, required=True, choices=[1, 2, 3], help='1 - SERVER_LOG,\n'
+                                                                         '2 - SYNC_LOG,\n'
+                                                                         ' 3 - REPLAY_BENCHMARK')
+    # fmt: on
     return parser.parse_args(args)
 
 

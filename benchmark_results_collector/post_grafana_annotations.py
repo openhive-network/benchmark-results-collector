@@ -22,10 +22,12 @@ ANNOTATIONS_ENDPOINT: Final[str] = urllib.parse.urljoin(base=GRAFANA_URL, url='/
 
 
 def init_argparse(args: Sequence[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description='Add annotations with benchmark description details'
-                                                 ' to the given grafana dashboard',
-                                     formatter_class=argparse.RawTextHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description='Add annotations with benchmark description details' ' to the given grafana dashboard',
+        formatter_class=argparse.RawTextHelpFormatter,
+    )
 
+    # fmt: off
     req = parser.add_argument_group('required arguments')
     add = req.add_argument
     add('-j', '--job-id', type=int, required=True, help='Job (benchmark) ID.')
@@ -33,18 +35,21 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
     add('--bearer-token', type=str, required=True, help='Grafana api key bearer token.')
 
     add = parser.add_argument
-    add('--tags', type=str, nargs="+", help="Tags included in annotation.")
-    add('--dashboard-id', type=int, help="If not specified then a global annotation is created and can be queried"
-                                         " in any dashboard that adds the Grafana annotations data source")
-    add('--panel-id', type=int, help="If not specified then a global annotation is created and can be queried"
-                                     " in any dashboard that adds the Grafana annotations data source")
+    add('--tags', type=str, nargs='+', help='Tags included in annotation.')
+    add('--dashboard-id', type=int, help='If not specified then a global annotation is created and can be queried'
+                                         ' in any dashboard that adds the Grafana annotations data source')
+    add('--panel-id', type=int, help='If not specified then a global annotation is created and can be queried'
+                                     ' in any dashboard that adds the Grafana annotations data source')
+    # fmt: on
 
     return parser.parse_args(args)
 
 
 def get_all_annotations(bearer_token: str, params: str = None) -> Union[dict, list]:
-    response = requests.get(url=urllib.parse.urljoin(base=ANNOTATIONS_ENDPOINT, url=params),
-                            headers={'Authorization': f'Bearer {bearer_token}'}).json()
+    response = requests.get(
+        url=urllib.parse.urljoin(base=ANNOTATIONS_ENDPOINT, url=params),
+        headers={'Authorization': f'Bearer {bearer_token}'},
+    ).json()
 
     for annotation in response:
         parse_annotation_timestamps_to_datetimes(annotation)
@@ -65,13 +70,14 @@ def parse_timestamp_millis_to_datetime(timestamp: int) -> datetime.datetime:
 
 
 def parse_datetime_to_timestamp_millis(datetime_: datetime.datetime) -> int:
-    return round(datetime_.timestamp() * 10 ** 3)
+    return round(datetime_.timestamp() * 10**3)
 
 
 def post_annotation(bearer_token: str, data: dict) -> dict:
-    headers = {'Authorization': f'Bearer {bearer_token}',
-               'Content-Type': 'application/json',
-               }
+    headers = {
+        'Authorization': f'Bearer {bearer_token}',
+        'Content-Type': 'application/json',
+    }
 
     return requests.post(url=ANNOTATIONS_ENDPOINT, headers=headers, data=json.dumps(data)).json()
 
@@ -83,18 +89,20 @@ def create_annotation_body(timestamp: int, args: argparse.Namespace, benchmark_d
     return {
         **dashboard_id,
         **panel_id,
-        "time": timestamp,
-        "text": create_annotation_text(benchmark_description),
-        'tags': args.tags
+        'time': timestamp,
+        'text': create_annotation_text(benchmark_description),
+        'tags': args.tags,
     }
 
 
 def create_annotation_text(benchmark_description):
-    return f"Release [{benchmark_description['app_version']}]<br>" \
-           f"description: [{benchmark_description['description']}]<br>" \
-           f"exec env description: [{benchmark_description['execution_environment_description']}]<br>" \
-           f"app version: [{benchmark_description['app_version']}]<br>" \
-           f"testsuite version: [{benchmark_description['testsuite_version']}]"
+    return (
+        f"Release [{benchmark_description['app_version']}]<br>"
+        f"description: [{benchmark_description['description']}]<br>"
+        f"exec env description: [{benchmark_description['execution_environment_description']}]<br>"
+        f"app version: [{benchmark_description['app_version']}]<br>"
+        f"testsuite version: [{benchmark_description['testsuite_version']}]"
+    )
 
 
 async def main():
@@ -105,12 +113,9 @@ async def main():
     database = await Db.create(args.database_url)
 
     benchmark_description = await database.query_row(f"SELECT * FROM benchmark_description WHERE id={args.job_id}")
-    log.info(f"Benchmark description: {benchmark_description}")
+    log.info(f'Benchmark description: {benchmark_description}')
 
-    annotation = create_annotation_body(timestamp=timestamp,
-                                        args=args,
-                                        benchmark_description=benchmark_description,
-                                        )
+    annotation = create_annotation_body(timestamp=timestamp, args=args, benchmark_description=benchmark_description)
 
     response = post_annotation(bearer_token=args.bearer_token, data=annotation)
     log.info(f"Annotation with ID {response['id']} added")
@@ -124,6 +129,6 @@ async def main():
     log.info(f'Execution time: {perf_counter() - start:.6f}s')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     logger_setup(level=logging.DEBUG)
     asyncio.run(main())
