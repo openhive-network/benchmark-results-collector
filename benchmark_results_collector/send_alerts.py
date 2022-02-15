@@ -55,6 +55,7 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
     add('--exec-env-desc-like', type=str, default='%develop%', help='`execution_environment_description` column look,'
                                                                     ' to be included in the measurements.\n'
                                                                     "Default: '%%develop%%'")
+    add('--download-path', type=str, help='Folder path where grafana charts will be downloaded')
 
     req = parser.add_argument_group('required arguments')
     add = req.add_argument
@@ -65,8 +66,9 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
     return parser.parse_args(args)
 
 
-def grafana_renderer_image_download(url: str, bearer_token: str, save_path: Path = DEFAULT_DOWNLOAD_PATH) -> Path:
+def grafana_renderer_image_download(url: str, bearer_token: str, save_path: Path) -> Path:
     response = requests.get(url, headers={'Authorization': f'Bearer {bearer_token}'})
+    save_path = DEFAULT_DOWNLOAD_PATH if not save_path else save_path
     save_path /= Path(url.split('/')[-1] + '.png')
     with open(save_path, 'wb') as file:
         file.write(response.content)
@@ -205,9 +207,7 @@ async def main():
             continue
 
         url = get_grafana_renderer_url(testcase['hash'], args)
-        save_path = grafana_renderer_image_download(
-            url=url, bearer_token=args.bearer_token, save_path=Path(__file__).parent
-        )
+        save_path = grafana_renderer_image_download(url, bearer_token=args.bearer_token, save_path=args.download_path)
 
         if not rocket:
             log.warning('ALERT WILL NOT BE SENT BECAUSE LAUNCH PARAMETER IS MISSING')
