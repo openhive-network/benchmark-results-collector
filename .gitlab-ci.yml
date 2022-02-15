@@ -13,6 +13,14 @@ stages:
     PASS: $BENCHMARK_STATSDB_PASS
     NAME: $BENCHMARK_STATSDB_NAME
   before_script:
+    - echo [Passed variables]
+    - echo "SOURCE is $SOURCE"
+    - echo "JOB_ID is $JOB_ID"
+    - echo "DESC is $DESC"
+    - echo "EXEC_ENV_DESC is $EXEC_ENV_DESC"
+    - echo "SERVER_NAME is $SERVER_NAME"
+    - echo "APP_VERSION is $APP_VERSION"
+    - echo "TESTSUITE_VERSION is $TESTSUITE_VERSION"
     # not installed libpq-dev causes [ImportError: No module named psycopg. Please install psycopg.]
     - apt-get update -qq &&
       apt-get upgrade -y -qq &&
@@ -49,6 +57,21 @@ stages:
   extends: .configuration
   script:
     - echo [Launching alerts manager SOURCE=$SOURCE]
+    - mkdir -p artifacts/
+    - pip install .
+    - python3 benchmark_results_collector/send_alerts.py
+      -j $JOB_ID
+      --database-url postgresql://$USER:$PASS@$HOST:$PORT/$NAME
+      --desc-like "$DESC"
+      --exec-env-desc-like "$EXEC_ENV_DESC"
+      --bearer-token $GRAFANA_BEARER_TOKEN
+      --download-path "$(pwd)/artifacts"
+      --email "$ALERT_EMAIL"
+      --password "$ALERT_PASSWORD"
+      --interval 30d
+  artifacts:
+    paths:
+      - artifacts/
 
 Test benchmark results collector:
   stage: test and code anylysis
@@ -102,14 +125,6 @@ Fetch artifacts by api:
     - echo "moved out of nested folder" && [ -d artifacts/ ] && cp -r artifacts/* . && rm -r artifacts/
     - ls -al
     - cd ..
-  after_script:
-    - echo "SOURCE is $SOURCE"
-    - echo "JOB_ID is $JOB_ID"
-    - echo "DESC is $DESC"
-    - echo "EXEC_ENV_DESC is $EXEC_ENV_DESC"
-    - echo "SERVER_NAME is $SERVER_NAME"
-    - echo "APP_VERSION is $APP_VERSION"
-    - echo "TESTSUITE_VERSION is $TESTSUITE_VERSION"
   artifacts:
     paths:
       - artifacts/
@@ -148,22 +163,25 @@ Launch benchmark results collector HAF CI [replay]:
     MODE: 3
     LOG_PATH: replay_benchmark.json
 
-#==============================| ALERTS MANAGER |==============================
+#==============================| ALERTS SENDER |==============================
 
-Launch alerts manager HIVEMIND CI:
+Launch alerts sender HIVEMIND CI:
   <<: *alerts-configuration-and-script
-  needs: [ "Launch benchmark results collector HIVEMIND CI [requests]",
-           "Launch benchmark results collector HIVEMIND CI [sync]" ]
+  needs:
+    [
+      "Launch benchmark results collector HIVEMIND CI [requests]",
+      "Launch benchmark results collector HIVEMIND CI [sync]",
+    ]
   rules:
     - if: '$SOURCE == "hivemind"'
 
-Launch alerts manager HIVED CI:
+Launch alerts sender HIVED CI:
   <<: *alerts-configuration-and-script
   needs: [ "Launch benchmark results collector HIVED CI [replay]" ]
   rules:
     - if: '$SOURCE == "hived"'
 
-Launch alerts manager HAF CI:
+Launch alerts sender HAF CI:
   <<: *alerts-configuration-and-script
   needs: [ "Launch benchmark results collector HAF CI [replay]" ]
   rules:
