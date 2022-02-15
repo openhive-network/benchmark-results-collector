@@ -69,17 +69,16 @@ def init_argparse(args: Sequence[str]) -> argparse.Namespace:
     return parser.parse_args(args)
 
 
-def grafana_renderer_image_download(url: str, bearer_token: str, save_path: Path) -> Path:
+def grafana_renderer_image_download(url: str, bearer_token: str, save_path: Path, testcase_number: int) -> Path:
     response = requests.get(url, headers={'Authorization': f'Bearer {bearer_token}'})
-    save_path = DEFAULT_DOWNLOAD_PATH if not save_path else save_path
-    save_path /= Path(url.split('/')[-1] + '.png')
+    save_path /= Path(f'{testcase_number}.png')
     with open(save_path, 'wb') as file:
         file.write(response.content)
     log.info(f'Image saved to: {save_path}')
     return save_path
 
 
-def get_grafana_renderer_url(testcase_hash: str, args: argparse.Namespace) -> str:
+def get_grafana_renderer_url(testcase_hash: str, args: argparse.Namespace, measurement_timestamp: dt.datetime) -> str:
     args = html_encode_args(args)
     return (
         f'http://benchmark-results.pl.syncad.com:3000/render/d-solo/J7MP5gA7k/testcase-by-hash?orgId=1'
@@ -87,7 +86,7 @@ def get_grafana_renderer_url(testcase_hash: str, args: argparse.Namespace) -> st
         f"&var-desc_like={args['desc_like']}"
         f"&var-exec_env_desc_like={args['exec_env_desc_like']}"
         f"&var-zscore_interval={args['interval']}"
-        f"&var-highlighted_id={args['job_id']}"
+        f"&var-highlighted_timestamp={common.convert_datetime_to_millis(datetime_=measurement_timestamp)}"
         f"&from=now-{args['interval']}"
         f'&to=now'
         f'&panelId=19'
@@ -245,8 +244,19 @@ async def main():
             log.warning(f'--bearer-token={args.bearer_token}')
             continue
 
-        url = get_grafana_renderer_url(testcase['hash'], args)
-        save_path = grafana_renderer_image_download(url, bearer_token=args.bearer_token, save_path=args.download_path)
+        url = get_grafana_renderer_url(
+            testcase_hash=testcase['hash'],
+            args=args,
+            measurement_timestamp=measurement['measurement_timestamp'],
+        )
+        log.info(f'GRAFANA RENDERER URL IS {url}')
+
+        save_path = grafana_renderer_image_download(
+            url=url,
+            bearer_token=args.bearer_token,
+            save_path=Path(args.download_path) if args.download_path else DEFAULT_DOWNLOAD_PATH,
+            testcase_number=number,
+        )
 
         if not rocket:
             log.warning('ALERT WILL NOT BE SENT BECAUSE LAUNCH PARAMETER IS MISSING')
