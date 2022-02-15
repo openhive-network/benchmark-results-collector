@@ -8,6 +8,7 @@ from benchmark_results_collector import collect_benchmark_results
 from benchmark_results_collector.private import common
 from benchmark_results_collector.private.db_adapter import Db
 from tests.collect_benchmark_results_tests.constants import PATH_OF_MIXED_SERVER_LOGS
+from tests.constants import DATETIME_UTC, MILLIS
 
 
 def test_args_parsing():
@@ -114,7 +115,8 @@ async def test_creating_tables(database: Db):
 
 
 def test_converting_millis_to_datetime():
-    millis = 1645172030604
-    assert common.convert_millis_to_datetime(millis) == dt.datetime(
-        year=2022, month=2, day=18, hour=8, minute=13, second=50, microsecond=604000
-    )
+    assert common.convert_millis_to_datetime(MILLIS, tz_=dt.timezone.utc) == DATETIME_UTC
+
+
+def test_converting_datetime_to_millis():
+    assert common.convert_datetime_to_millis(DATETIME_UTC) == MILLIS

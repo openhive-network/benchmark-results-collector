@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import datetime
+import datetime as dt
 import json
 import logging
 import sys
@@ -12,6 +12,7 @@ import urllib.parse
 
 import requests
 
+from benchmark_results_collector.private import common
 from benchmark_results_collector.private.db_adapter import Db
 from benchmark_results_collector.private.logger import logger_setup
 
@@ -58,19 +59,11 @@ def get_all_annotations(bearer_token: str, params: str = None) -> Union[dict, li
 
 
 def parse_annotation_timestamps_to_datetimes(annotation: dict) -> dict:
-    annotation['created'] = parse_timestamp_millis_to_datetime(annotation['created'])
-    annotation['updated'] = parse_timestamp_millis_to_datetime(annotation['updated'])
-    annotation['time'] = parse_timestamp_millis_to_datetime(annotation['time'])
-    annotation['timeEnd'] = parse_timestamp_millis_to_datetime(annotation['timeEnd'])
+    annotation['created'] = common.convert_millis_to_datetime(annotation['created'], tz_=dt.timezone.utc)
+    annotation['updated'] = common.convert_millis_to_datetime(annotation['updated'], tz_=dt.timezone.utc)
+    annotation['time'] = common.convert_millis_to_datetime(annotation['time'], tz_=dt.timezone.utc)
+    annotation['timeEnd'] = common.convert_millis_to_datetime(annotation['timeEnd'], tz_=dt.timezone.utc)
     return annotation
-
-
-def parse_timestamp_millis_to_datetime(timestamp: int) -> datetime.datetime:
-    return datetime.datetime.fromtimestamp(timestamp / 1000, tz=datetime.timezone.utc)
-
-
-def parse_datetime_to_timestamp_millis(datetime_: datetime.datetime) -> int:
-    return round(datetime_.timestamp() * 10**3)
 
 
 def post_annotation(bearer_token: str, data: dict) -> dict:
@@ -108,7 +101,7 @@ def create_annotation_text(benchmark_description):
 async def main():
     start = perf_counter()
     args = init_argparse(sys.argv[1:])
-    timestamp = parse_datetime_to_timestamp_millis(datetime.datetime.now(tz=datetime.timezone.utc))
+    timestamp = common.convert_datetime_to_millis(dt.datetime.now(tz=dt.timezone.utc))
 
     database = await Db.create(args.database_url)
 

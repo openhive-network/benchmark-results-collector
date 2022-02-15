@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime as dt
 from decimal import Decimal
 from enum import Enum
 import logging
@@ -9,10 +10,12 @@ from pathlib import Path
 import sys
 from time import perf_counter
 from typing import Final, Optional, Sequence
+import urllib.parse
 
 import requests
 from rocketchat_API.rocketchat import RocketChat
 
+from benchmark_results_collector.private import common
 from benchmark_results_collector.private.db_adapter import Db
 from benchmark_results_collector.private.logger import logger_setup
 from benchmark_results_collector.private.smtp_adapter import SMTP
@@ -77,28 +80,50 @@ def grafana_renderer_image_download(url: str, bearer_token: str, save_path: Path
 
 
 def get_grafana_renderer_url(testcase_hash: str, args: argparse.Namespace) -> str:
+    args = html_encode_args(args)
     return (
         f'http://benchmark-results.pl.syncad.com:3000/render/d-solo/J7MP5gA7k/testcase-by-hash?orgId=1'
-        f'&from=now-14d'
-        f'&to=now'
         f'&var-hash={testcase_hash}'
-        f"&var-desc_like={args.desc_like.replace('%', '%25')}"
-        f"&var-exec_env_desc_like={args.exec_env_desc_like.replace('%', '%25')}"
-        f"&var-zscore_interval={args.interval}"
-        f'&panelId=17'
+        f"&var-desc_like={args['desc_like']}"
+        f"&var-exec_env_desc_like={args['exec_env_desc_like']}"
+        f"&var-zscore_interval={args['interval']}"
+        f"&var-highlighted_id={args['job_id']}"
+        f"&from=now-{args['interval']}"
+        f'&to=now'
+        f'&panelId=19'
         f'&width=1920'
         f'&height=1080'
         f'&tz=Europe%2FWarsaw'
     )
 
 
-def get_grafana_dashboard_url(testcase_hash: str) -> str:
+def get_grafana_dashboard_url(testcase_hash: str, args: argparse.Namespace, measurement_timestamp: dt.datetime) -> str:
+    # escaping bug on the rocketchat side, in progress
+    # https://github.com/RocketChat/Rocket.Chat/issues/24417
+    # -- START WORKAROUND --
+    # args = html_encode_args(args)  # when the problem is solved uncomment this and delete rest
+    args = vars(args).copy()
+    for key, value in args.items():
+        if isinstance(value, str):
+            args[key] = value.replace(' ', '+')
+    # -- END OF THE WORKAROUND --
     return (
         f'http://benchmark-results.pl.syncad.com:3000/d/J7MP5gA7k/testcase-by-hash?orgId=1'
         f'&var-hash={testcase_hash}'
-        f'&from=now-14d'
+        f"&var-desc_like={args['desc_like']}"
+        f"&var-exec_env_desc_like={args['exec_env_desc_like']}"
+        f"&var-zscore_interval={args['interval']}"
+        f"&var-highlighted_timestamp={common.convert_datetime_to_millis(datetime_=measurement_timestamp)}"
+        f"&from=now-{args['interval']}"
         f'&to=now'
     )
+
+
+def html_encode_args(args: argparse.Namespace) -> dict:
+    args = vars(args).copy()
+    for key, value in args.items():
+        args[key] = urllib.parse.quote(string=str(value), safe='-=')
+    return args
 
 
 def convert_dict_decimals_to_floats_with_k_places(dictionary: dict, k: int = 2):
@@ -108,15 +133,29 @@ def convert_dict_decimals_to_floats_with_k_places(dictionary: dict, k: int = 2):
 
 
 def get_message(
-    testcase: dict, measurement: dict, benchmark_description: dict, zscore_limit: float, destination: Destination
+    testcase: dict,
+    measurement: dict,
+    benchmark_description: dict,
+    zscore_limit: float,
+    args: argparse.Namespace,
+    destination: Destination,
 ) -> str:
+    # pylint: disable=too-many-arguments
+
+    dashboard_url = get_grafana_dashboard_url(
+        testcase_hash=testcase['hash'],
+        args=args,
+        measurement_timestamp=measurement['measurement_timestamp'],
+    )
     if destination is Destination.ROCKET_CHAT:
-        link = f":arrow_right: **[GRAFANA DASHBOARD]({get_grafana_dashboard_url(testcase['hash'])})** :arrow_left:"
+        link = f":arrow_right: **[GRAFANA DASHBOARD]({dashboard_url})** :arrow_left:"
+        intro = '@all\n:warning: '
     else:
-        link = f"<a href=\"{get_grafana_dashboard_url(testcase['hash'])}\">[GRAFANA DASHBOARD]</a>"
+        link = f"<a href=\"{dashboard_url}\">[GRAFANA DASHBOARD]</a>"
+        intro = ''
 
     message = (
-        f"{':warning: ' if destination is Destination.ROCKET_CHAT else ''}"
+        f"{intro}"
         f"The testcase with hash `{testcase['hash']}` has z_score [<b>{measurement['z_score']}</b>]"
         f" above the limit [<b>{zscore_limit}</b>]<br><br>"
         f'<b>BENCHMARK DETAILS</b><br>'
@@ -214,7 +253,14 @@ async def main():
             log.warning(f'--email={args.email} --password={args.password}')
             continue
 
-        rocket_message = get_message(testcase, measurement, benchmark_desc, zscore_limit, Destination.ROCKET_CHAT)
+        rocket_message = get_message(
+            testcase=testcase,
+            measurement=measurement,
+            benchmark_description=benchmark_desc,
+            zscore_limit=zscore_limit,
+            args=args,
+            destination=Destination.ROCKET_CHAT,
+        )
         rocket.rooms_upload(rid=ROCKET_CHAT_CHANNEL_ID, file=save_path, msg=rocket_message)
         log.info('ROCKETCHAT MESSAGE HAS BEEN SENT')
 
@@ -223,7 +269,14 @@ async def main():
             log.warning(f'--email={args.email} --password={args.password} --notify={args.notify}')
             continue
 
-        email_message = get_message(testcase, measurement, benchmark_desc, zscore_limit, Destination.EMAIL)
+        email_message = get_message(
+            testcase=testcase,
+            measurement=measurement,
+            benchmark_description=benchmark_desc,
+            zscore_limit=zscore_limit,
+            args=args,
+            destination=Destination.EMAIL,
+        )
         smtp.send_mail(
             send_from='benchmark-results-collector',
             send_to=args.notify,
