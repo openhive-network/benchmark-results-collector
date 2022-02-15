@@ -6,6 +6,7 @@ import datetime as dt
 from hashlib import sha256
 from pathlib import Path
 import socket
+from typing import Optional
 
 from benchmark_results_collector.private.db_adapter import Db
 
@@ -130,5 +131,9 @@ def distinguish_objects_having_same_hash(objects: list) -> None:
             id_ += 1
 
 
-def convert_millis_to_datetime(millis: int) -> dt.datetime:
-    return dt.datetime.fromtimestamp(millis / 1000, tz=dt.timezone.utc).replace(tzinfo=None)
+def convert_millis_to_datetime(millis: int, tz_: Optional[dt.timezone] = None) -> dt.datetime:
+    return dt.datetime.fromtimestamp(millis / 1000, tz=dt.timezone.utc).replace(tzinfo=tz_)
+
+
+def convert_datetime_to_millis(datetime_: dt.datetime) -> int:
+    return round(datetime_.replace(tzinfo=dt.timezone.utc).timestamp() * 10**3)
