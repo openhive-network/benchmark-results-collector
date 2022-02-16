@@ -7,6 +7,7 @@ from decimal import Decimal
 from enum import Enum
 import logging
 from pathlib import Path
+import smtplib
 import sys
 from time import perf_counter
 from typing import Final, Optional, Sequence
@@ -192,8 +193,11 @@ def connect_with_rocket_chat(username: str, password: str) -> Optional[RocketCha
 
 
 def connect_with_smtp_server(username: str, password: str) -> Optional[SMTP]:
-    if username and password:
-        return SMTP(username=username, password=password, server=SMTP_SERVER)
+    try:
+        if username and password:
+            return SMTP(username=username, password=password, server=SMTP_SERVER)
+    except smtplib.SMTPAuthenticationError:
+        log.warning('EMAIL AUTHENTICATION ERROR, EMAILS WILL NOT BE SENT')
     return None
 
 
@@ -259,8 +263,8 @@ async def main():
         )
 
         if not rocket:
-            log.warning('ALERT WILL NOT BE SENT BECAUSE LAUNCH PARAMETER IS MISSING')
-            log.warning(f'--email={args.email} --password={args.password}')
+            log.warning('ALERT WILL NOT BE SENT')
+            log.info(f"--email={args.email};{' PASSWORD IS MISSING;' if not args.password else ''}")
             continue
 
         rocket_message = get_message(
@@ -275,8 +279,12 @@ async def main():
         log.info('ROCKETCHAT MESSAGE HAS BEEN SENT')
 
         if not (args.notify and smtp):
-            log.warning('EMAIL MESSAGE WILL NOT BE SENT BECAUSE LAUNCH PARAMETER IS MISSING')
-            log.warning(f'--email={args.email} --password={args.password} --notify={args.notify}')
+            log.warning('EMAIL MESSAGE WILL NOT BE SENT')
+            log.info(
+                f"--email={args.email};"
+                f"{' PASSWORD IS MISSING;' if not args.password else ''}"
+                f" --notify={args.notify}"
+            )
             continue
 
         email_message = get_message(
