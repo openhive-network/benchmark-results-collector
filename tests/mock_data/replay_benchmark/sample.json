@@ -15,36 +15,11 @@
   ],
   "measurements": [
     {
-      "block_number": 5000000,
-      "real_ms": 0,
-      "cpu_ms": 0,
-      "current_mem": 6801740,
-      "peak_mem": 6801740,
-      "index_memory_details_cntr": [
-        {
-          "index_name": "hive::chain::dynamic_global_property_object",
-          "index_size": 1,
-          "item_sizeof": 368,
-          "item_additional_allocation": 0,
-          "additional_container_allocation": 32,
-          "total_index_mem_usage": 400
-        },
-        {
-          "index_name": "hive::chain::account_object",
-          "index_size": 4,
-          "item_sizeof": 424,
-          "item_additional_allocation": 0,
-          "additional_container_allocation": 768,
-          "total_index_mem_usage": 2464
-        }
-      ]
-    },
-    {
       "block_number": 100000,
-      "real_ms": 1138,
-      "cpu_ms": 1135,
-      "current_mem": 6867456,
-      "peak_mem": 6900240,
+      "real_ms": 451206,
+      "cpu_ms": 167582,
+      "current_mem": 25969088,
+      "peak_mem": 526610236,
       "index_memory_details_cntr": [
         {
           "index_name": "hive::chain::dynamic_global_property_object",
@@ -69,6 +44,23 @@
           "item_additional_allocation": 0,
           "additional_container_allocation": 25216,
           "total_index_mem_usage": 53584
+        }
+      ]
+    },
+    {
+      "block_number": 200000,
+      "real_ms": 671,
+      "cpu_ms": 671,
+      "current_mem": 25969088,
+      "peak_mem": 526610236,
+      "index_memory_details_cntr": [
+        {
+          "index_name": "hive::chain::dynamic_global_property_object",
+          "index_size": 1,
+          "item_sizeof": 368,
+          "item_additional_allocation": 0,
+          "additional_container_allocation": 32,
+          "total_index_mem_usage": 400
         }
       ]
     }

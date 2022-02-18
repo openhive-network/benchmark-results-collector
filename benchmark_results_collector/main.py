@@ -72,7 +72,13 @@ async def main():
         await sync_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
     elif args.mode == 3:
         log.info('[ | [MODE]=REPLAY_BENCHMARK')
-        await replay_benchmark_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
+        # no multiple testcases with same hash for one benchmark_description, so we don't need to distinguish them
+        await replay_benchmark_mode.main(
+            database=database,
+            file=Path(args.file),
+            benchmark_id=args.job_id,
+            measurement_timestamp=timestamp,
+        )
 
     database.close()
     await database.wait_closed()

@@ -1,6 +1,7 @@
-from __future__ import annotations  # pylint: disable=duplicate-code
+from __future__ import annotations
 
 import dataclasses
+import datetime as dt
 from enum import Enum
 import json
 from pathlib import Path
@@ -37,44 +38,48 @@ class ParsedMeasurement:
     time_unit: str = 'ms'
     mem_unit: str = 'kB'
 
-    def to_mapped_db_data_instances(self) -> list[MappedDbData]:
-        return [MappedDbData(**self.type_real_time()),
-                MappedDbData(**self.type_cpu_time()),
-                MappedDbData(**self.type_current_memory_usage()),
-                MappedDbData(**self.type_peak_memory_usage()),
+    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[MappedDbData]:
+        return [MappedDbData(**self.type_real_time(), measurement_timestamp=measurement_timestamp),
+                MappedDbData(**self.type_cpu_time(), measurement_timestamp=measurement_timestamp),
+                MappedDbData(**self.type_current_memory_usage(), measurement_timestamp=measurement_timestamp),
+                MappedDbData(**self.type_peak_memory_usage(), measurement_timestamp=measurement_timestamp),
                 ]
 
-    def type_real_time(self):
-        return {'caller': self.caller,
-                'method': f'{self.measurement_type.value}_real_time',
-                'params': json.dumps({"block": self.block_number}),
-                'value': self.real_ms,
-                'unit': self.time_unit,
-                }
+    def type_real_time(self) -> dict:
+        return {
+            'caller': self.caller,
+            'method': f'{self.measurement_type.value}_real_time',
+            'params': json.dumps({"block": self.block_number}),
+            'value': self.real_ms,
+            'unit': self.time_unit,
+        }
 
-    def type_cpu_time(self):
-        return {'caller': self.caller,
-                'method': f'{self.measurement_type.value}_cpu_time',
-                'params': json.dumps({"block": self.block_number}),
-                'value': self.cpu_ms,
-                'unit': self.time_unit,
-                }
+    def type_cpu_time(self) -> dict:
+        return {
+            'caller': self.caller,
+            'method': f'{self.measurement_type.value}_cpu_time',
+            'params': json.dumps({"block": self.block_number}),
+            'value': self.cpu_ms,
+            'unit': self.time_unit,
+        }
 
-    def type_current_memory_usage(self):
-        return {'caller': self.caller,
-                'method': f'{self.measurement_type.value}_current_memory_usage',
-                'params': json.dumps({"block": self.block_number}),
-                'value': self.current_mem,
-                'unit': self.mem_unit,
-                }
+    def type_current_memory_usage(self) -> dict:
+        return {
+            'caller': self.caller,
+            'method': f'{self.measurement_type.value}_current_memory_usage',
+            'params': json.dumps({"block": self.block_number}),
+            'value': self.current_mem,
+            'unit': self.mem_unit,
+        }
 
-    def type_peak_memory_usage(self):
-        return {'caller': self.caller,
-                'method': f'{self.measurement_type.value}_peak_memory_usage',
-                'params': json.dumps({"block": self.block_number}),
-                'value': self.peak_mem,
-                'unit': self.mem_unit,
-                }
+    def type_peak_memory_usage(self) -> dict:
+        return {
+            'caller': self.caller,
+            'method': f'{self.measurement_type.value}_peak_memory_usage',
+            'params': json.dumps({"block": self.block_number}),
+            'value': self.peak_mem,
+            'unit': self.mem_unit,
+        }
 
 
 def remove_unused_key(container: Union[list[dict], dict], key: str) -> None:
@@ -85,7 +90,7 @@ def remove_unused_key(container: Union[list[dict], dict], key: str) -> None:
         container.pop(key)
 
 
-async def main(database: Db, file: Path, benchmark_id):
+async def main(database: Db, file: Path, benchmark_id: int, measurement_timestamp: dt.datetime):
     text = common.get_text_from_log_file(file)
     replay = json.loads(text)
     measurements = replay['measurements']
@@ -100,7 +105,7 @@ async def main(database: Db, file: Path, benchmark_id):
 
     mapped_instances = []
     for parsed in parsed_measurements:
-        mapped_instances.extend(parsed.to_mapped_db_data_instances())
+        mapped_instances.extend(parsed.to_mapped_db_data_instances(measurement_timestamp=measurement_timestamp))
 
     common.distinguish_objects_having_same_hash(mapped_instances)
 
