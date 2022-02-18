@@ -69,7 +69,13 @@ async def main():
         await server_log_mode.main(database=database, file=Path(args.file), benchmark_id=args.job_id)
     elif args.mode == 2:
         log.info(' | [MODE]=SYNC_LOG')
-        await sync_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
+        # no multiple testcases with same hash for one benchmark_description, so we don't need to distinguish them
+        await sync_log_mode.main(
+            database=database,
+            file=Path(args.file),
+            benchmark_id=args.job_id,
+            measurement_timestamp=timestamp,
+        )
     elif args.mode == 3:
         log.info('[ | [MODE]=REPLAY_BENCHMARK')
         # no multiple testcases with same hash for one benchmark_description, so we don't need to distinguish them

@@ -10,33 +10,19 @@ FILLING_DATA: p.InfoType = p.InfoType.FILLING_DATA
 def test_sync_log_parsing_creating_indexes(interesting_sync_log_strings):
     parsed_objects = p.parse_log_strings_to_objects(CREATING_INDEXES, interesting_sync_log_strings[CREATING_INDEXES])
 
-    partials1 = [p.ParsedPartialDbOperation(info_type=CREATING_INDEXES,
-                                            table_name='hive_posts',
-                                            total_time=0.0853,
-                                            ),
-                 p.ParsedPartialDbOperation(info_type=CREATING_INDEXES,
-                                            table_name='hive_votes',
-                                            total_time=0.0396,
-                                            ),
-                 ]
-
-    partials2 = [p.ParsedPartialDbOperation(info_type=CREATING_INDEXES,
-                                            table_name='hive_posts',
-                                            total_time=2.0853,
-                                            ),
-                 p.ParsedPartialDbOperation(info_type=CREATING_INDEXES,
-                                            table_name='hive_votes',
-                                            total_time=2.0396,
-                                            ),
-                 ]
+    partials = [p.ParsedPartialDbOperation(info_type=CREATING_INDEXES,
+                                           table_name='hive_posts',
+                                           total_time=2.0853,
+                                           ),
+                p.ParsedPartialDbOperation(info_type=CREATING_INDEXES,
+                                           table_name='hive_votes',
+                                           total_time=2.0396,
+                                           ),
+                ]
 
     assert parsed_objects == [p.ParsedSummaryDbOperation(info_type=CREATING_INDEXES,
-                                                         total_time=0.1003,
-                                                         partials=partials1,
-                                                         ),
-                              p.ParsedSummaryDbOperation(info_type=CREATING_INDEXES,
                                                          total_time=4.1003,
-                                                         partials=partials2,
+                                                         partials=partials,
                                                          ),
                               ]
 

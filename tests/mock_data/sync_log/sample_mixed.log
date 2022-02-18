@@ -1,17 +1,17 @@
 INFO - hive.db.adapter - Closing database connection: 'hive_posts'
 INFO - hive.db.db_state - [INIT] End pre-initial sync hooks for table hive_posts
 INFO - hive.db.db_state - [INIT] 11 threads finished creating indexes.
-INFO - hive.db.db_state - === CREATING INDEXES ===
+INFO - hive.db.db_state - === DROPPING INDEXES ===
 INFO - hive.utils.stats - ####################
 INFO - hive.utils.stats - Total creating indexes time
 INFO - hive.utils.stats - `hive_posts`: Processed final operations in 0.0853 seconds
 INFO - hive.utils.stats - `hive_votes`: Processed final operations in 0.0396 seconds
 INFO - hive.utils.stats - Current final processing time: 0.3676s.
 INFO - hive.db.db_state - Elapsed time: 0.1003s. Calculated elapsed time: 0.3676s. Difference: -0.2673s
-INFO - hive.db.db_state - === CREATING INDEXES ===
+INFO - hive.db.db_state - === DROPPING INDEXES ===
 INFO - hive.db.db_state - === CREATING INDEXES ===
 INFO - hive.utils.stats - ####################
-INFO - hive.utils.stats - Total creating indexes time
+INFO - hive.utils.stats - Total CREATING indexes time
 INFO - hive.utils.stats - `hive_posts`: Processed final operations in 2.0853 seconds
 INFO - hive.utils.stats - `hive_votes`: Processed final operations in 2.0396 seconds
 INFO - hive.utils.stats - Current final processing time: 0.3676s.

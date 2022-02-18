@@ -1,6 +1,7 @@
 from __future__ import annotations  # pylint: disable=duplicate-code
 
 import dataclasses
+import datetime as dt
 import enum
 import json
 from pathlib import Path
@@ -44,18 +45,20 @@ class ParsedBlockIndexerInfo:
 
     def __post_init__(self):
         self.__class__.last_block_number = self.range_to + 1
+        self.block_count = self.range_to - self.range_from + 1
 
-    def to_mapped_db_data_instances(self) -> list[MappedDbData]:
-        return [MappedDbData(**self.processing_blocks_partial_time()),
-                MappedDbData(**self.processing_blocks_total_elapsed_time()),
-                MappedDbData(**self.memory_usage_physical()),
-                MappedDbData(**self.memory_usage_virtual()),
-                MappedDbData(**self.memory_usage_shared()),
-                ]
+    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[MappedDbData]:
+        return [
+            MappedDbData(**self.processing_blocks_partial_time(), measurement_timestamp=measurement_timestamp),
+            MappedDbData(**self.processing_blocks_total_elapsed_time(), measurement_timestamp=measurement_timestamp),
+            MappedDbData(**self.memory_usage_physical(), measurement_timestamp=measurement_timestamp),
+            MappedDbData(**self.memory_usage_virtual(), measurement_timestamp=measurement_timestamp),
+            MappedDbData(**self.memory_usage_shared(), measurement_timestamp=measurement_timestamp),
+        ]
 
     def processing_blocks_partial_time(self) -> dict:
         return {'caller': self.caller,
-                'method': 'processing_blocks_partial_time',
+                'method': f'processing_{self.block_count}_blocks_real_time',
                 'params': json.dumps({"from": self.range_from, "to": self.range_to}),
                 'value': round(self.processing_n_blocks_time * 10 ** 3),
                 'unit': self.time_unit,
@@ -63,7 +66,7 @@ class ParsedBlockIndexerInfo:
 
     def processing_blocks_total_elapsed_time(self) -> dict:
         return {'caller': self.caller,
-                'method': 'processing_blocks_total_elapsed_time',
+                'method': 'processing_blocks_total_real_time',
                 'params': json.dumps({"block": self.range_to}),
                 'value': round(self.processing_total_time * 10 ** 3),
                 'unit': self.time_unit,
@@ -102,12 +105,12 @@ class ParsedSummaryDbOperation:
     caller: str = HIVEMIND_INDEXER
     time_unit: str = 'ms'
 
-    def to_mapped_db_data_instances(self) -> list[MappedDbData]:
-        return [MappedDbData(**self.type_total_elapsed_time())]
+    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[MappedDbData]:
+        return [MappedDbData(**self.type_total_elapsed_time(), measurement_timestamp=measurement_timestamp)]
 
     def type_total_elapsed_time(self) -> dict:
         return {'caller': self.caller,
-                'method': f'{self.info_type.value}_total_elapsed_time',
+                'method': f'{self.info_type.value}_real_time',
                 'params': '',
                 'value': round(self.total_time * 10 ** 3),
                 'unit': self.time_unit,
@@ -122,12 +125,12 @@ class ParsedPartialDbOperation:
     caller: str = HIVEMIND_INDEXER
     time_unit: str = 'ms'
 
-    def to_mapped_db_data_instances(self) -> list[MappedDbData]:
-        return [MappedDbData(**self.type_partial_time())]
+    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[MappedDbData]:
+        return [MappedDbData(**self.type_partial_time(), measurement_timestamp=measurement_timestamp)]
 
     def type_partial_time(self) -> dict:
         return {'caller': self.caller,
-                'method': f'{self.info_type.value}_partial_time',
+                'method': f'{self.info_type.value}_cpu_time',
                 'params': json.dumps({"table_name": self.table_name}),
                 'value': round(self.total_time * 10 ** 3),
                 'unit': self.time_unit,
@@ -136,7 +139,7 @@ class ParsedPartialDbOperation:
 
 def extract_interesting_log_strings(text: str) -> dict[InfoType, list]:
     """Extracts only the fragments containing the necessary operations (creating indexes, filling data, block info)"""
-    creating_indexes_regex = r'INFO - hive\.utils\.stats - Total creating indexes time\n((?:.*seconds\n)*.*\n.*)'
+    creating_indexes_regex = r'INFO - hive\.utils\.stats - Total CREATING indexes time\n((?:.*seconds\n)*.*\n.*)'
     block_info_regex = r'.*\nINFO - hive\.indexer\.sync - \[INITIAL SYNC\] .*\n(?:.*\n){2}.*'
     filling_data_regex = r'INFO - hive\.utils\.stats - Total final operations time\n((?:.*seconds\n)*.*\n.*)'
 
@@ -218,7 +221,7 @@ def parse_log_strings_to_objects(info_type: InfoType,
     return []
 
 
-async def main(database: Db, file: Path, benchmark_id: int):
+async def main(database: Db, file: Path, benchmark_id: int, measurement_timestamp: dt.datetime):
     text = common.get_text_from_log_file(file)
     interesting_log_strings = extract_interesting_log_strings(text)
 
@@ -226,7 +229,7 @@ async def main(database: Db, file: Path, benchmark_id: int):
     for info_type, text in list(interesting_log_strings.items()):
         parsed_objects[info_type] = parse_log_strings_to_objects(info_type, text)
 
-    all_parsed_objects = []
+    all_parsed_objects: list[ParsedBlockIndexerInfo | ParsedSummaryDbOperation | ParsedPartialDbOperation] = []
     for info_type, parsed_list in parsed_objects.items():
         for parsed in parsed_list:
             if info_type in (CREATING_INDEXES, FILLING_DATA):
@@ -235,7 +238,7 @@ async def main(database: Db, file: Path, benchmark_id: int):
 
     mapped_instances = []
     for parsed in all_parsed_objects:
-        mapped_instances.extend(parsed.to_mapped_db_data_instances())
+        mapped_instances.extend(parsed.to_mapped_db_data_instances(measurement_timestamp=measurement_timestamp))
 
     common.distinguish_objects_having_same_hash(mapped_instances)
 

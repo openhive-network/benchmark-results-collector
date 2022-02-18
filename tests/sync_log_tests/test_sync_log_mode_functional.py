@@ -1,3 +1,6 @@
+# pylint: skip-file
+# because disabling check for duplicate-code is still not working (https://github.com/PyCQA/pylint/issues/214)
+
 from __future__ import annotations
 
 import datetime
@@ -13,8 +16,6 @@ from tests.test_common import PATH_OF_MIXED_SYNC_LOGS
 
 @pytest.mark.asyncio
 async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: list[str]):
-    # pylint: disable=too-many-locals
-
     time_unit = 'ms'
     mem_unit = 'MB'
     startup_args.extend(['-m', '2',
@@ -25,42 +26,47 @@ async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: li
     args = main.init_argparse(startup_args)
     timestamp = datetime.datetime.now()
 
-    await main.insert_benchmark_description(database, args=args, timestamp=timestamp)
-    await sync_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
+    await main.insert_benchmark_description(database=database, args=args, timestamp=timestamp)
+    await sync_log_mode.main(
+        database=database,
+        file=Path(args.file),
+        benchmark_id=args.job_id,
+        measurement_timestamp=timestamp,
+    )
     sync_log_mode.ParsedBlockIndexerInfo.last_block_number = 1  # cleanup
 
     actual = await database.query_all(sql_select_all)
 
-    benchmark = ('functional test', 'mock db', timestamp.replace(microsecond=0), 'localhost',
+    benchmark = ('functional test', 'mock db', timestamp, 'localhost',
                  '1.0', '2.0', socket.gethostname())
 
-    creating_indexes_partial_time1 = ('hivemind_indexer', 'creating_indexes_partial_time',
-                                      '{"table_name": "hive_posts"}',
-                                      '580ddbd738eefe205c29dd2a1e6d5f4ffd18d8c4a57db552650b7d5c7b103361')
-
-    creating_indexes_partial_time2 = ('hivemind_indexer', 'creating_indexes_partial_time',
-                                      '{"table_name": "hive_votes"}',
-                                      '6782e273be44a67fda126f44fb637dd95ca9385cc22d9ea1ddebc2b39572756c')
-
-    filling_data_partial_time1 = ('hivemind_indexer', 'filling_data_partial_time',
+    creating_indexes_cpu_time1 = ('hivemind_indexer', 'creating_indexes_cpu_time',
                                   '{"table_name": "hive_posts"}',
-                                  'd9b4cca50b2798baaea545f4e0112cf4c918d4ec4f65f959e55ac8d794f011e2')
+                                  '6a7d671e12fe84aa8e0edfb4f2118c00d6da1366af9d642fcfe19ce29ea97a97')
 
-    filling_data_partial_time2 = ('hivemind_indexer', 'filling_data_partial_time',
-                                  '{"table_name": "blocks_consistency_flag"}',
-                                  '711c42c7ceff45defbbfeceaf2886f0f94508a9c76a9c4493bb6aa1162115b66')
+    creating_indexes_cpu_time2 = ('hivemind_indexer', 'creating_indexes_cpu_time',
+                                  '{"table_name": "hive_votes"}',
+                                  'e504e9508ddd385e3a73a74ce5ce0658786fdef37043ede7ffcbf0b16be7ce52')
 
-    creating_indexes_total_elapsed_time = ('hivemind_indexer', 'creating_indexes_total_elapsed_time',
-                                           '',
-                                           '5e1bab6e528eff6b671849627606a9b97536732ad5d73110420dcc3418a40551')
+    filling_data_cpu_time1 = ('hivemind_indexer', 'filling_data_cpu_time',
+                              '{"table_name": "hive_posts"}',
+                              'b99cb5bafdcca1403a9fba90a860a4d8df59f1dbcc66d8ff11a7b014bd7ff6fa')
 
-    processing_blocks_partial_time1 = ('hivemind_indexer', 'processing_blocks_partial_time',
-                                       '{"from": 1, "to": 1000}',
-                                       '799820c6808f0d68aee35ba45fa2970d0accae49021d915df806253563002764')
+    filling_data_cpu_time2 = ('hivemind_indexer', 'filling_data_cpu_time',
+                              '{"table_name": "blocks_consistency_flag"}',
+                              '8669bcb477c1af8814a7b96eb8bfcd86058f6976ce396d50cea3c40853c17b6a')
 
-    processing_blocks_total_elapsed_time1 = ('hivemind_indexer', 'processing_blocks_total_elapsed_time',
-                                             '{"block": 1000}',
-                                             '1077e9a1c493b5928868626b4df05a2ef82cfe4ac6e62f58997984d5b3664a2e')
+    creating_indexes_real_time = ('hivemind_indexer', 'creating_indexes_real_time',
+                                  '',
+                                  '2d16fc5ed28825b373c0a3660a300f64b1dfc037bbba9c7ea74b8ff9233137ab')
+
+    processing_1000_blocks_real_time = ('hivemind_indexer', 'processing_1000_blocks_real_time',
+                                        '{"from": 1, "to": 1000}',
+                                        'a89346d73e1c2449394b79dd37c1dc5091a53bfcd4bc1d928241694bca905b0d')
+
+    processing_blocks_total_real_time1 = ('hivemind_indexer', 'processing_blocks_total_real_time',
+                                          '{"block": 1000}',
+                                          'c95b5d6179fe556d9242b09d28b7dff3fe778707a84ca07505bb9da908e9ded9')
 
     memory_usage_physical1 = ('hivemind_indexer', 'memory_usage_physical',
                               '{"block": 1000}',
@@ -74,13 +80,13 @@ async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: li
                             '{"block": 1000}',
                             '6d8dceae83485a205054257774666282d24b53345cfbc6785ff5029c712df22f')
 
-    processing_blocks_partial_time2 = ('hivemind_indexer', 'processing_blocks_partial_time',
-                                       '{"from": 1001, "to": 4000}',
-                                       'ca842d5810739d36d1db8bca82bbaf55aea00d1b60e9acf3120e47c08ac14aea')
+    processing_3000_blocks_real_time = ('hivemind_indexer', 'processing_3000_blocks_real_time',
+                                        '{"from": 1001, "to": 4000}',
+                                        'fb2b11022b44a4272d42a5619a7724a3abb0f5550b9bf7f1d6a1f9546cf2dadb')
 
-    processing_blocks_total_elapsed_time2 = ('hivemind_indexer', 'processing_blocks_total_elapsed_time',
-                                             '{"block": 4000}',
-                                             'fb8dff4844e6c6f80b2f6c11676f49de94695a21a4aaba3405c107b7cae580c1')
+    processing_blocks_total_real_time2 = ('hivemind_indexer', 'processing_blocks_total_real_time',
+                                          '{"block": 4000}',
+                                          '695ea1e6807702c3f8fb980f7380d99ffa9a2004a8c5f1223715dbcc2d9eded5')
 
     memory_usage_physical2 = ('hivemind_indexer', 'memory_usage_physical',
                               '{"block": 4000}',
@@ -94,13 +100,13 @@ async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: li
                             '{"block": 4000}',
                             '25fbf6f01b1e70c097117b482203f1befb099f0f66b0eb0b5b2d4371f3802487')
 
-    processing_blocks_partial_time3 = ('hivemind_indexer', 'processing_blocks_partial_time',
+    processing_970_blocks_real_time = ('hivemind_indexer', 'processing_970_blocks_real_time',
                                        '{"from": 4001, "to": 4970}',
-                                       'a0162f8d4504d3b1536d265e6d87ceaf88dc2a2d5aaa4af239ed8df15988f221')
+                                       '4d69a5c015f0b8bee28caa7832594a9b7ef4a744795d6ac62c215b600fefaa0e')
 
-    processing_blocks_total_elapsed_time3 = ('hivemind_indexer', 'processing_blocks_total_elapsed_time',
-                                             '{"block": 4970}',
-                                             '5973bd268c81196c48990df01a922e88017cc8423b9f89c3779d8a263652254c')
+    processing_blocks_total_real_time3 = ('hivemind_indexer', 'processing_blocks_total_real_time',
+                                          '{"block": 4970}',
+                                          '9d931a7ba93dede565abf1530c3552bb67fc808b5a10adbb611a0d08b88f4402')
     memory_usage_physical3 = ('hivemind_indexer', 'memory_usage_physical',
                               '{"block": 4970}',
                               'c1c75688156e75cdd15a5ffc56a41668d21ce61870b65bddc70102ce1953b5c1')
@@ -113,37 +119,33 @@ async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: li
                             '{"block": 4970}',
                             '16c0bc86c3753da8fd2acf6cea2b3a04efc98b6bd009789b84e28bc634dac3fd')
 
-    filling_data_total_elapsed_time = ('hivemind_indexer', 'filling_data_total_elapsed_time',
-                                       '',
-                                       '12774917a0f1b79fced481772cb2797f379d60e80d819dd44b84e0747e0f3f97')
+    filling_data_real_time = ('hivemind_indexer', 'filling_data_real_time',
+                              '',
+                              'd8f9040bcd74c9aec91506b331f5a713d1ce390c47e75c40fcaed707a0f2d84b')
 
-    assert actual == [(*benchmark, *creating_indexes_partial_time1, 85, time_unit),
-                      (*benchmark, *creating_indexes_partial_time2, 40, time_unit),
-                      (*benchmark, *creating_indexes_total_elapsed_time, 100, time_unit),
+    assert actual == [(*benchmark, *creating_indexes_cpu_time1, timestamp, 2085, time_unit),
+                      (*benchmark, *creating_indexes_cpu_time2, timestamp, 2040, time_unit),
+                      (*benchmark, *creating_indexes_real_time, timestamp, 4100, time_unit),
 
-                      (*benchmark, *creating_indexes_partial_time1, 2085, time_unit),
-                      (*benchmark, *creating_indexes_partial_time2, 2040, time_unit),
-                      (*benchmark, *creating_indexes_total_elapsed_time, 4100, time_unit),
+                      (*benchmark, *processing_1000_blocks_real_time, timestamp, 56, time_unit),
+                      (*benchmark, *processing_blocks_total_real_time1, timestamp, 169, time_unit),
+                      (*benchmark, *memory_usage_physical1, timestamp, 62, mem_unit),
+                      (*benchmark, *memory_usage_virtual1, timestamp, 1954, mem_unit),
+                      (*benchmark, *memory_usage_shared1, timestamp, 14, mem_unit),
 
-                      (*benchmark, *processing_blocks_partial_time1, 56, time_unit),
-                      (*benchmark, *processing_blocks_total_elapsed_time1, 169, time_unit),
-                      (*benchmark, *memory_usage_physical1, 62, mem_unit),
-                      (*benchmark, *memory_usage_virtual1, 1954, mem_unit),
-                      (*benchmark, *memory_usage_shared1, 14, mem_unit),
+                      (*benchmark, *processing_3000_blocks_real_time, timestamp, 310, time_unit),
+                      (*benchmark, *processing_blocks_total_real_time2, timestamp, 620, time_unit),
+                      (*benchmark, *memory_usage_physical2, timestamp, 65, mem_unit),
+                      (*benchmark, *memory_usage_virtual2, timestamp, 1928, mem_unit),
+                      (*benchmark, *memory_usage_shared2, timestamp, 15, mem_unit),
 
-                      (*benchmark, *processing_blocks_partial_time2, 310, time_unit),
-                      (*benchmark, *processing_blocks_total_elapsed_time2, 620, time_unit),
-                      (*benchmark, *memory_usage_physical2, 65, mem_unit),
-                      (*benchmark, *memory_usage_virtual2, 1928, mem_unit),
-                      (*benchmark, *memory_usage_shared2, 15, mem_unit),
+                      (*benchmark, *processing_970_blocks_real_time, timestamp, 251, time_unit),
+                      (*benchmark, *processing_blocks_total_real_time3, timestamp, 464, time_unit),
+                      (*benchmark, *memory_usage_physical3, timestamp, 66, mem_unit),
+                      (*benchmark, *memory_usage_virtual3, timestamp, 1958, mem_unit),
+                      (*benchmark, *memory_usage_shared3, timestamp, 14, mem_unit),
 
-                      (*benchmark, *processing_blocks_partial_time3, 251, time_unit),
-                      (*benchmark, *processing_blocks_total_elapsed_time3, 464, time_unit),
-                      (*benchmark, *memory_usage_physical3, 66, mem_unit),
-                      (*benchmark, *memory_usage_virtual3, 1958, mem_unit),
-                      (*benchmark, *memory_usage_shared3, 14, mem_unit),
-
-                      (*benchmark, *filling_data_partial_time1, 132959, time_unit),
-                      (*benchmark, *filling_data_partial_time2, 125678, time_unit),
-                      (*benchmark, *filling_data_total_elapsed_time, 164794, time_unit),
+                      (*benchmark, *filling_data_cpu_time1, timestamp, 132959, time_unit),
+                      (*benchmark, *filling_data_cpu_time2, timestamp, 125678, time_unit),
+                      (*benchmark, *filling_data_real_time, timestamp, 164794, time_unit),
                       ]
