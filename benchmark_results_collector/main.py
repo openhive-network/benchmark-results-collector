@@ -38,22 +38,23 @@ def init_argparse(args) -> argparse.Namespace:
 async def insert_benchmark_description(database: Db, args: argparse.Namespace, timestamp: datetime.datetime):
     await common.insert_row(database,
                             table='public.benchmark_description',
-                            cols_args={'id': args.job_id,
+                            cols_args={'job_id': args.job_id,
                                        'description': args.desc,
                                        'execution_environment_description': args.exec_env_desc,
-                                       'timestamp': timestamp.strftime('%Y/%m/%d, %H:%M:%S'),
+                                       'timestamp': timestamp,
                                        'server_name': args.server_name,
                                        'app_version': args.app_version,
                                        'testsuite_version': args.testsuite_version,
                                        'runner': socket.gethostname(),
                                        },
-                            additional=' ON CONFLICT (id) DO NOTHING',
+                            additional=' ON CONFLICT (job_id) DO NOTHING',
                             )
 
 
 async def main():
     start = perf()
     timestamp = datetime.datetime.now(datetime.timezone.utc)
+    timestamp = timestamp.replace(microsecond=round(timestamp.microsecond / 1000) * 1000)  # 1ms precision
 
     args = init_argparse(sys.argv[1:])
     log.info(f' | [START ARGS]={vars(args)}')
@@ -65,7 +66,7 @@ async def main():
 
     if args.mode == 1:
         log.info(' | [MODE]=SERVER_LOG')
-        await server_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
+        await server_log_mode.main(database=database, file=Path(args.file), benchmark_id=args.job_id)
     elif args.mode == 2:
         log.info(' | [MODE]=SYNC_LOG')
         await sync_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)

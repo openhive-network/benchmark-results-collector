@@ -1,11 +1,14 @@
+import datetime as dt
+
 from benchmark_results_collector import server_log_mode
 
 
 def test_server_log_single_line_parsing_format1():
-    line = 'Request: {"jsonrpc": "2.0", "id": 1, "method": "bridge.get_ranked_posts", ' \
+    line = '1645112818198 Request: {"jsonrpc": "2.0", "id": 1, "method": "bridge.get_ranked_posts", ' \
            '"params": {"sort": "payout", "tag": "all", "observer": "joeyarnoldvn", "limit": 5}} processed in 0.0058s'
     parsed = server_log_mode.parse_log_line(line)
 
+    assert parsed['measurement_timestamp'] == dt.datetime(2022, 2, 17, 15, 46, 58, 198000)
     assert parsed['caller'] == 'bridge'
     assert parsed['method'] == 'get_ranked_posts'
     assert parsed['params'] == '{"sort": "payout", "tag": "all", "observer": "joeyarnoldvn", "limit": 5}'
@@ -14,39 +17,42 @@ def test_server_log_single_line_parsing_format1():
 
 
 def test_server_log_single_line_parsing_format2():
-    line = 'Request: {"jsonrpc": "2.0", "id": "b8d63786-b314-4a36-b5ed-331f75210447", ' \
+    line = '1645112818465 Request: {"jsonrpc": "2.0", "id": "b8d63786-b314-4a36-b5ed-331f75210447", ' \
            '"method": "bridge.get_payout_stats", "params": [10]} processed in 0.0072s'
-    mapped = server_log_mode.parse_log_line(line)
+    parsed = server_log_mode.parse_log_line(line)
 
-    assert mapped['caller'] == 'bridge'
-    assert mapped['method'] == 'get_payout_stats'
-    assert mapped['params'] == '[10]'
-    assert mapped['value'] == 7
-    assert mapped['unit'] == 'ms'
+    assert parsed['measurement_timestamp'] == dt.datetime(2022, 2, 17, 15, 46, 58, 465000)
+    assert parsed['caller'] == 'bridge'
+    assert parsed['method'] == 'get_payout_stats'
+    assert parsed['params'] == '[10]'
+    assert parsed['value'] == 7
+    assert parsed['unit'] == 'ms'
 
 
 def test_server_log_single_line_parsing_format3():
-    line = 'Request: {"jsonrpc": "2.0", "id": 1, "method": "call", ' \
+    line = '1645112818267 Request: {"jsonrpc": "2.0", "id": 1, "method": "call", ' \
            '"params": {"api": "condenser_api", "method": "get_account_votes", "params": ["gtg"]}} processed in 0.0012s'
-    mapped = server_log_mode.parse_log_line(line)
+    parsed = server_log_mode.parse_log_line(line)
 
-    assert mapped['caller'] == 'condenser_api'
-    assert mapped['method'] == 'get_account_votes'
-    assert mapped['params'] == '["gtg"]'
-    assert mapped['value'] == 1
-    assert mapped['unit'] == 'ms'
+    assert parsed['measurement_timestamp'] == dt.datetime(2022, 2, 17, 15, 46, 58, 267000)
+    assert parsed['caller'] == 'condenser_api'
+    assert parsed['method'] == 'get_account_votes'
+    assert parsed['params'] == '["gtg"]'
+    assert parsed['value'] == 1
+    assert parsed['unit'] == 'ms'
 
 
 def test_server_log_single_line_parsing_format4():
-    line = 'Request: {"jsonrpc": "2.0", "id": 1, "method": "call", ' \
+    line = '1645112818673 Request: {"jsonrpc": "2.0", "id": 1, "method": "call", ' \
            '"params": ["bridge_api", "account_notifications", ["steemit", 15, 20]]} processed in 0.0015s'
-    mapped = server_log_mode.parse_log_line(line)
+    parsed = server_log_mode.parse_log_line(line)
 
-    assert mapped['caller'] == 'bridge_api'
-    assert mapped['method'] == 'account_notifications'
-    assert mapped['params'] == '["steemit", 15, 20]'
-    assert mapped['value'] == 2
-    assert mapped['unit'] == 'ms'
+    assert parsed['measurement_timestamp'] == dt.datetime(2022, 2, 17, 15, 46, 58, 673000)
+    assert parsed['caller'] == 'bridge_api'
+    assert parsed['method'] == 'account_notifications'
+    assert parsed['params'] == '["steemit", 15, 20]'
+    assert parsed['value'] == 2
+    assert parsed['unit'] == 'ms'
 
 
 def test_empty_server_log_line_parsing():

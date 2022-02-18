@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 from typing import Final
 
@@ -99,3 +100,15 @@ async def test_creating_tables(database: Db):
     assert result in (['benchmark_description', 'benchmark_results_collector_merged', 'benchmark_values', 'testcase'],
                       ['benchmark_description', 'benchmark_results_collector_merged', 'benchmark_values',
                        'pg_stat_statements', 'testcase'])
+
+
+def test_converting_millis_to_datetime():
+    millis = 1645172030604
+    assert common.convert_millis_to_datetime(millis) == dt.datetime(year=2022,
+                                                                    month=2,
+                                                                    day=18,
+                                                                    hour=8,
+                                                                    minute=13,
+                                                                    second=50,
+                                                                    microsecond=604000
+                                                                    )

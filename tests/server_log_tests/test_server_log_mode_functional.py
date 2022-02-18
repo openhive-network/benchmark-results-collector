@@ -1,6 +1,9 @@
+# pylint: skip-file
+# because disabling check for duplicate-code is still not working (https://github.com/PyCQA/pylint/issues/214)
+
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 from pathlib import Path
 import socket
 
@@ -12,21 +15,26 @@ from tests.test_common import PATH_OF_MIXED_SERVER_LOGS
 
 
 @pytest.mark.asyncio
-async def test_server_log_mode(database: Db, sql_select_all: str, startup_args: list[str]):
+async def test_server_log_mode(
+    database: Db,
+    sql_select_all: str,
+    startup_args: list[str],
+    testcase_timestamps: dict[str, dt.datetime]
+):
     time_unit = 'ms'
     startup_args.extend(['-m', '1',
                          '-f', str(PATH_OF_MIXED_SERVER_LOGS),
                          ])
 
     args = main.init_argparse(startup_args)
-    timestamp = datetime.datetime.now()
+    timestamp = dt.datetime.now()
 
-    await main.insert_benchmark_description(database, args=args, timestamp=timestamp)
-    await server_log_mode.main(database, file=Path(args.file), benchmark_id=args.job_id)
+    await main.insert_benchmark_description(database=database, args=args, timestamp=timestamp)
+    await server_log_mode.main(database=database, file=Path(args.file), benchmark_id=args.job_id)
 
     actual = await database.query_all(sql_select_all)
 
-    benchmark = ('functional test', 'mock db', timestamp.replace(microsecond=0), 'localhost',
+    benchmark = ('functional test', 'mock db', timestamp, 'localhost',
                  '1.0', '2.0', socket.gethostname())
 
     testcase1 = ('bridge', 'get_account_posts', '{"sort": "replies", "account": "gtg", "observer": "gtg"}',
@@ -38,8 +46,8 @@ async def test_server_log_mode(database: Db, sql_select_all: str, startup_args: 
     testcase3 = ('bridge', 'get_account_posts', '{"sort": "blog", "account": "steemit"}',
                  'e67acec4eef88c4e462efea6846004ad0487d20982f537d4e7bd87da3b50d730')
 
-    assert actual == [(*benchmark, *testcase1, 74, time_unit),
-                      (*benchmark, *testcase1, 74, time_unit),
-                      (*benchmark, *testcase1, 74, time_unit),
-                      (*benchmark, *testcase2, 15, time_unit),
-                      (*benchmark, *testcase3, 26, time_unit)]
+    assert actual == [(*benchmark, *testcase1, testcase_timestamps['1'], 74, time_unit),
+                      (*benchmark, *testcase1, testcase_timestamps['2'], 74, time_unit),
+                      (*benchmark, *testcase1, testcase_timestamps['3'], 74, time_unit),
+                      (*benchmark, *testcase2, testcase_timestamps['4'], 15, time_unit),
+                      (*benchmark, *testcase3, testcase_timestamps['5'], 26, time_unit)]

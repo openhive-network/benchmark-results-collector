@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
 from hashlib import sha256
 import logging
 from pathlib import Path
@@ -12,6 +13,9 @@ log = logging.getLogger(__name__)
 
 @dataclasses.dataclass
 class MappedDbData:
+    # pylint: disable=too-many-instance-attributes
+
+    measurement_timestamp: datetime.datetime
     caller: str
     method: str
     params: str
@@ -41,6 +45,7 @@ class MappedDbData:
                          cols_args={'benchmark_description_id': benchmark_id,
                                     'testcase_hash': self.hash_,
                                     'occurrence_number': self.id_,
+                                    'measurement_timestamp': self.measurement_timestamp,
                                     'value': self.value,
                                     'unit': self.unit,
                                     })
@@ -101,3 +106,7 @@ def distinguish_objects_having_same_hash(objects: list) -> None:
         for parsed in lst:
             parsed.id_ = id_
             id_ += 1
+
+
+def convert_millis_to_datetime(millis: int) -> datetime.datetime:
+    return datetime.datetime.fromtimestamp(millis / 1000, tz=datetime.timezone.utc).replace(tzinfo=None)

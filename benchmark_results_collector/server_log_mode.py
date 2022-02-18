@@ -14,12 +14,14 @@ log = logging.getLogger(__name__)
 
 
 def parse_log_line(line: str) -> Optional[dict]:
-    match = re.match(r'Request: (.*) processed in ([\.\d]+)(.*)', line)
+    match = re.match(r'(\d+) Request: (.*) processed in ([\.\d]+)(.*)', line)
     if not match:
         return None
 
+    millis = int(match[1])
+
     try:
-        request = json.loads(match[1])
+        request = json.loads(match[2])
     except json.JSONDecodeError:
         log.info(f' | [REJECTED FROM PARSING]={match[0]}')
         return None
@@ -38,10 +40,17 @@ def parse_log_line(line: str) -> Optional[dict]:
         params = request['params']
 
     params_str = json.dumps(params)
-    total_time_int = round(float(match[2]) * 10 ** 3) if match[3] == 's' else round(float(match[2]))
-    unit = 'ms' if match[3] == 's' else 'unknown'
+    total_time_int = round(float(match[3]) * 10 ** 3) if match[4] == 's' else round(float(match[3]))
+    unit = 'ms' if match[4] == 's' else 'unknown'
 
-    return {'caller': api, 'method': method, 'params': params_str, 'value': total_time_int, 'unit': unit}
+    return {
+        'measurement_timestamp': common.convert_millis_to_datetime(millis),
+        'caller': api,
+        'method': method,
+        'params': params_str,
+        'value': total_time_int,
+        'unit': unit,
+    }
 
 
 def parse_and_map_log_lines(lines: list[str]) -> list[MappedDbData]:
