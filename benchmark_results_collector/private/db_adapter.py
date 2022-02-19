@@ -76,10 +76,20 @@ class Db:
     async def _query(conn, sql, **kwargs):
         """Send a query off to SQLAlchemy."""
         try:
-            sql = str(sqlalchemy.text(sql).bindparams(**kwargs).compile(compile_kwargs={'literal_binds': True}))
-
             before = perf()
-            result = await conn.execute(sql)
+
+            # when dialect is set as above - cannot pass datetime object, when dialect is not set - cannot execute fun
+            try:
+                sql = str(
+                    sqlalchemy.text(sql)
+                    .bindparams(**kwargs)
+                    .compile(dialect=sqlalchemy.dialects.postgresql.dialect(), compile_kwargs={"literal_binds": True})
+                )
+                result = await conn.execute(sql)
+            except NotImplementedError:
+                sql = str(sqlalchemy.text(sql).bindparams(**kwargs).compile(compile_kwargs={"literal_binds": True}))
+                result = await conn.execute(sql)
+
             log.info(f'{perf() - before:.6f}s - {sql}')
             return result
         except Exception as exception:
