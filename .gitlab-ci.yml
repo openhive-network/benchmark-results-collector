@@ -165,24 +165,24 @@ Launch benchmark results collector HAF CI [replay]:
 
 #==============================| ALERTS SENDER |==============================
 
-Launch alerts sender HIVEMIND CI:
-  <<: *alerts-configuration-and-script
-  needs:
-    [
-      "Launch benchmark results collector HIVEMIND CI [requests]",
-      "Launch benchmark results collector HIVEMIND CI [sync]",
-    ]
-  rules:
-    - if: '$SOURCE == "hivemind"'
-
-Launch alerts sender HIVED CI:
-  <<: *alerts-configuration-and-script
-  needs: [ "Launch benchmark results collector HIVED CI [replay]" ]
-  rules:
-    - if: '$SOURCE == "hived"'
-
-Launch alerts sender HAF CI:
-  <<: *alerts-configuration-and-script
-  needs: [ "Launch benchmark results collector HAF CI [replay]" ]
-  rules:
-    - if: '$SOURCE == "haf"'
+#Launch alerts sender HIVEMIND CI:
+#  <<: *alerts-configuration-and-script
+#  needs:
+#    [
+#      "Launch benchmark results collector HIVEMIND CI [requests]",
+#      "Launch benchmark results collector HIVEMIND CI [sync]",
+#    ]
+#  rules:
+#    - if: '$SOURCE == "hivemind"'
+#
+#Launch alerts sender HIVED CI:
+#  <<: *alerts-configuration-and-script
+#  needs: [ "Launch benchmark results collector HIVED CI [replay]" ]
+#  rules:
+#    - if: '$SOURCE == "hived"'
+#
+#Launch alerts sender HAF CI:
+#  <<: *alerts-configuration-and-script
+#  needs: [ "Launch benchmark results collector HAF CI [replay]" ]
+#  rules:
+#    - if: '$SOURCE == "haf"'
