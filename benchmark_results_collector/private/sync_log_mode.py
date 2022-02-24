@@ -11,8 +11,6 @@ from typing import ClassVar, Final, Optional, Union
 from benchmark_results_collector.private import common
 from benchmark_results_collector.private.db_adapter import Db
 
-MappedDbData = common.MappedDbData
-
 HIVEMIND_INDEXER: Final = 'hivemind_indexer'
 
 
@@ -47,13 +45,13 @@ class ParsedBlockIndexerInfo:
         self.__class__.last_block_number = self.range_to + 1
         self.block_count = self.range_to - self.range_from + 1
 
-    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[MappedDbData]:
+    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
         return [
-            MappedDbData(**self.processing_blocks_partial_time(), measurement_timestamp=measurement_timestamp),
-            MappedDbData(**self.processing_blocks_total_elapsed_time(), measurement_timestamp=measurement_timestamp),
-            MappedDbData(**self.memory_usage_physical(), measurement_timestamp=measurement_timestamp),
-            MappedDbData(**self.memory_usage_virtual(), measurement_timestamp=measurement_timestamp),
-            MappedDbData(**self.memory_usage_shared(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.processing_blocks_partial_time(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.processing_blocks_total_elapsed_time(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.memory_usage_physical(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.memory_usage_virtual(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.memory_usage_shared(), measurement_timestamp=measurement_timestamp),
         ]
 
     def processing_blocks_partial_time(self) -> dict:
@@ -110,8 +108,8 @@ class ParsedSummaryDbOperation:
     caller: str = HIVEMIND_INDEXER
     time_unit: str = 'ms'
 
-    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[MappedDbData]:
-        return [MappedDbData(**self.type_total_elapsed_time(), measurement_timestamp=measurement_timestamp)]
+    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
+        return [common.DbData(**self.type_total_elapsed_time(), measurement_timestamp=measurement_timestamp)]
 
     def type_total_elapsed_time(self) -> dict:
         return {
@@ -131,8 +129,8 @@ class ParsedPartialDbOperation:
     caller: str = HIVEMIND_INDEXER
     time_unit: str = 'ms'
 
-    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[MappedDbData]:
-        return [MappedDbData(**self.type_partial_time(), measurement_timestamp=measurement_timestamp)]
+    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
+        return [common.DbData(**self.type_partial_time(), measurement_timestamp=measurement_timestamp)]
 
     def type_partial_time(self) -> dict:
         return {

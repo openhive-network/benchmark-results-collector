@@ -14,8 +14,6 @@ from benchmark_results_collector.private.db_adapter import Db
 from benchmark_results_collector.private.sync_log_mode import InfoType
 from tests.collect_benchmark_results_tests.constants import PATH_OF_MIXED_SYNC_LOGS
 
-MappedDbData = common.MappedDbData
-
 DB_SCHEMA: Final = Path(__file__).parent.parent.parent / 'db/db-schema.sql'
 
 postgresql_external = factories.postgresql_noproc()
@@ -31,16 +29,16 @@ def mock_mapped(
     unit: str,
     id_: int = None,
     hash_: str = None,
-) -> MappedDbData:
+) -> common.DbData:
     # pylint: disable=too-many-arguments
 
-    mapped = MappedDbData(measurement_timestamp, caller, method, params, value, unit)
+    mapped = common.DbData(measurement_timestamp, caller, method, params, value, unit)
     mapped.id_ = id_
     mapped.hash_ = hash_
     return mapped
 
 
-def testcase_single_content(measurement_timestamp: dt.datetime, id_: int) -> MappedDbData:
+def testcase_single_content(measurement_timestamp: dt.datetime, id_: int) -> common.DbData:
     return mock_mapped(
         measurement_timestamp=measurement_timestamp,
         caller='bridge',
@@ -53,7 +51,7 @@ def testcase_single_content(measurement_timestamp: dt.datetime, id_: int) -> Map
     )
 
 
-def testcase_4(id_: int) -> MappedDbData:
+def testcase_4(id_: int) -> common.DbData:
     return mock_mapped(
         measurement_timestamp=common.convert_millis_to_datetime(1645112818053),
         caller='bridge',
@@ -66,7 +64,7 @@ def testcase_4(id_: int) -> MappedDbData:
     )
 
 
-def testcase_5(id_: int) -> MappedDbData:
+def testcase_5(id_: int) -> common.DbData:
     return mock_mapped(
         measurement_timestamp=common.convert_millis_to_datetime(1645112818198),
         caller='bridge',
@@ -91,7 +89,7 @@ def testcase_timestamps() -> dict[str, dt.datetime]:
 
 
 @pytest.fixture
-def mock_mapped_list(testcase_timestamps) -> list[MappedDbData]:
+def mock_mapped_list(testcase_timestamps) -> list[common.DbData]:
     # pylint: disable=redefined-outer-name
 
     return [
@@ -104,7 +102,7 @@ def mock_mapped_list(testcase_timestamps) -> list[MappedDbData]:
 
 
 @pytest.fixture
-def mock_mapped_list_distinguished(testcase_timestamps) -> list[MappedDbData]:
+def mock_mapped_list_distinguished(testcase_timestamps) -> list[common.DbData]:
     # pylint: disable=redefined-outer-name
 
     return [

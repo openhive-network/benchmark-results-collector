@@ -12,7 +12,7 @@ from benchmark_results_collector.private.db_adapter import Db
 
 
 @dataclasses.dataclass
-class MappedDbData:
+class DbData:
     # pylint: disable=too-many-instance-attributes
 
     measurement_timestamp: dt.datetime

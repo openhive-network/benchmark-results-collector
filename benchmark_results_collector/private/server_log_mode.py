@@ -9,7 +9,6 @@ from typing import Optional
 from benchmark_results_collector.private import common
 from benchmark_results_collector.private.db_adapter import Db
 
-MappedDbData = common.MappedDbData
 log = logging.getLogger('benchmark_results_collector')
 
 
@@ -53,8 +52,8 @@ def parse_log_line(line: str) -> Optional[dict]:
     }
 
 
-def parse_and_map_log_lines(lines: list[str]) -> list[MappedDbData]:
-    return [MappedDbData(**parsed) for line in lines if (parsed := parse_log_line(line))]
+def parse_and_map_log_lines(lines: list[str]) -> list[common.DbData]:
+    return [common.DbData(**parsed) for line in lines if (parsed := parse_log_line(line))]
 
 
 async def main(database: Db, file: Path, benchmark_id: int):
