@@ -18,5 +18,6 @@ setup(
         'psycopg~=3.0.5',
         'pytest-postgresql~=4.0.0',
         'pytest-asyncio~=0.16.0',
+        'requests~=2.27.1',
     ],
 )
