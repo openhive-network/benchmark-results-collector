@@ -1,5 +1,6 @@
 stages:
-  - test and code anylysis
+  - test and code analysis
+  - fetch
   - collect
   - alert
 
@@ -13,7 +14,7 @@ stages:
     PASS: $BENCHMARK_STATSDB_PASS
     NAME: $BENCHMARK_STATSDB_NAME
   before_script:
-    - echo [Passed variables]
+    - echo [ Passed variables ]
     - echo "SOURCE is $SOURCE"
     - echo "JOB_ID is $JOB_ID"
     - echo "DESC is $DESC"
@@ -34,29 +35,105 @@ stages:
   tags:
     - benchmark-h6
 
-.collector-configuration-and-script: &collector-configuration-and-script
-  stage: collect
+.rules-for-launching: &rules-for-launching
   extends: .configuration
-  needs: [ "Fetch artifacts by api" ]
-  script:
-    - echo [Launching benchmark results collector SOURCE=$SOURCE MODE=$MODE]
-    - pip install .
-    - python3 benchmark_results_collector/collect_benchmark_results.py
-      -m $MODE
-      -j $JOB_ID
-      -f "artifacts/$LOG_PATH"
-      -db postgresql://$USER:$PASS@$HOST:$PORT/$NAME
-      --desc "$DESC"
-      --exec-env-desc "$EXEC_ENV_DESC"
-      --server-name "$SERVER_NAME"
-      --app-version "$APP_VERSION"
-      --testsuite-version "$TESTSUITE_VERSION"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+    - if: '$URL && $URL != ""'
 
-.alerts-configuration-and-script: &alerts-configuration-and-script
-  stage: alert
+
+#==============================| TESTS AND CODE ANALYSIS |==============================
+
+Test benchmark results collector:
+  stage: test and code analysis
   extends: .configuration
   script:
-    - echo [Launching alerts manager SOURCE=$SOURCE]
+    - echo [ Testing the benchmark results collector ]
+    - pip install .
+    - python3 -m pytest tests/
+      --postgresql-host=$HOST
+      --postgresql-port=$PORT
+      --postgresql-user=$USER
+      --postgresql-password=$PASS
+      --bearer-token=$GRAFANA_BEARER_TOKEN
+      --junitxml=report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+
+Lint code:
+  stage: test and code analysis
+  extends: .configuration
+  allow_failure: true
+  script:
+    - echo [ Running pylint ]
+    - pip install . pylint~=2.12.2
+    - find . -type f -name "*.py" | xargs pylint
+
+Check code using black:
+  stage: test and code analysis
+  extends: .configuration
+  allow_failure: true
+  script:
+    - echo [ Running black ]
+    - pip install . black~=22.1.0
+    - black . --check
+
+
+#==============================| FETCHING ARTIFACTS |==============================
+
+Fetch artifacts:
+  stage: fetch
+  needs: [ "Test benchmark results collector" ]
+  <<: *rules-for-launching
+  script:
+    - echo [ Fetching artifacts ]
+    - echo $ARTIFACTS_URL
+    - mkdir artifacts/ && cd "$_"
+    - >
+      if [ -n "$PRIVATE_TOKEN" ]; then
+        echo [ Fetching artifacts by API ]
+        curl --output artifacts.zip --header "PRIVATE-TOKEN:$PRIVATE_TOKEN" "$ARTIFACTS_URL"
+      elif [ -n "$URL" ]; then
+        echo [ Fetching artifacts by URL ]
+        curl --output artifacts.zip "$URL"
+      else
+        echo [ !! COULD NOT FETCH ARTIFACTS !! ]
+      fi
+    - test -f artifacts.zip
+    - unzip artifacts.zip && rm -f "$_"
+    - echo "moved out of nested folder" && [ -d artifacts/ ] && cp -r artifacts/* . && rm -r artifacts/
+    - ls -al
+    - cd ..
+  artifacts:
+    reports:
+      dotenv: artifacts/variables.env
+    paths:
+      - artifacts/
+
+
+#==============================| COLLECTOR |==============================
+
+Launch benchmark results collector:
+  stage: collect
+  needs: [ "Fetch artifacts" ]
+  <<: *rules-for-launching
+  script:
+    - ./scripts/ci/collect.sh
+
+
+#==============================| ALERTS SENDER |==============================
+
+Launch alerts sender:
+  stage: alert
+  needs: [
+    "Launch benchmark results collector",
+    "Fetch artifacts",
+  ]
+  <<: *rules-for-launching
+  script:
+    - echo [ Launching alerts manager SOURCE=$SOURCE ]
     - mkdir -p artifacts/
     - pip install .
     - python3 benchmark_results_collector/send_alerts.py
@@ -72,117 +149,3 @@ stages:
   artifacts:
     paths:
       - artifacts/
-
-Test benchmark results collector:
-  stage: test and code anylysis
-  extends: .configuration
-  script:
-    - echo [Testing the benchmark results collector]
-    - pip install .
-    - python3 -m pytest tests/
-      --postgresql-host=$HOST
-      --postgresql-port=$PORT
-      --postgresql-user=$USER
-      --postgresql-password=$PASS
-      --bearer-token=$GRAFANA_BEARER_TOKEN
-      --junitxml=report.xml
-  artifacts:
-    when: always
-    reports:
-      junit: report.xml
-
-Lint code:
-  stage: test and code anylysis
-  extends: .configuration
-  allow_failure: true
-  script:
-    - echo [Running pylint]
-    - pip install . pylint~=2.12.2
-    - find . -type f -name "*.py" | xargs pylint
-
-Check code using black:
-  stage: test and code anylysis
-  extends: .configuration
-  allow_failure: true
-  script:
-    - echo [Running black]
-    - pip install . black~=22.1.0
-    - black . --check
-
-Fetch artifacts by api:
-  stage: collect
-  extends: .configuration
-  needs: [ "Test benchmark results collector" ]
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
-  script:
-    - echo [Fetching artifacts]
-    - echo $ARTIFACTS_URL
-    - mkdir artifacts/ && cd "$_"
-    - curl --output artifacts.zip --header "PRIVATE-TOKEN:$PRIVATE_TOKEN" "$ARTIFACTS_URL"
-    - test -f artifacts.zip
-    - unzip artifacts.zip && rm -f "$_"
-    - echo "moved out of nested folder" && [ -d artifacts/ ] && cp -r artifacts/* . && rm -r artifacts/
-    - ls -al
-    - cd ..
-  artifacts:
-    paths:
-      - artifacts/
-
-#==============================| COLLECTOR |==============================
-
-Launch benchmark results collector HIVEMIND CI [requests]:
-  <<: *collector-configuration-and-script
-  rules:
-    - if: '$SOURCE == "hivemind"'
-  variables:
-    MODE: 1
-    LOG_PATH: request_process_times.log
-
-Launch benchmark results collector HIVEMIND CI [sync]:
-  <<: *collector-configuration-and-script
-  rules:
-    - if: '$SOURCE == "hivemind"'
-  variables:
-    MODE: 2
-    LOG_PATH: hivemind-sync.log
-
-Launch benchmark results collector HIVED CI [replay]:
-  <<: *collector-configuration-and-script
-  rules:
-    - if: '$SOURCE == "hived"'
-  variables:
-    MODE: 3
-    LOG_PATH: replay_benchmark.json
-
-Launch benchmark results collector HAF CI [replay]:
-  <<: *collector-configuration-and-script
-  rules:
-    - if: '$SOURCE == "haf"'
-  variables:
-    MODE: 3
-    LOG_PATH: replay_benchmark.json
-
-#==============================| ALERTS SENDER |==============================
-
-Launch alerts sender HIVEMIND CI:
-  <<: *alerts-configuration-and-script
-  needs:
-    [
-      "Launch benchmark results collector HIVEMIND CI [requests]",
-      "Launch benchmark results collector HIVEMIND CI [sync]",
-    ]
-  rules:
-    - if: '$SOURCE == "hivemind"'
-
-Launch alerts sender HIVED CI:
-  <<: *alerts-configuration-and-script
-  needs: [ "Launch benchmark results collector HIVED CI [replay]" ]
-  rules:
-    - if: '$SOURCE == "hived"'
-
-Launch alerts sender HAF CI:
-  <<: *alerts-configuration-and-script
-  needs: [ "Launch benchmark results collector HAF CI [replay]" ]
-  rules:
-    - if: '$SOURCE == "haf"'
