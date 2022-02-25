@@ -125,27 +125,27 @@ Launch benchmark results collector:
 
 #==============================| ALERTS SENDER |==============================
 
-Launch alerts sender:
-  stage: alert
-  needs: [
-    "Launch benchmark results collector",
-    "Fetch artifacts",
-  ]
-  <<: *rules-for-launching
-  script:
-    - echo [ Launching alerts manager SOURCE=$SOURCE ]
-    - mkdir -p artifacts/
-    - pip install .
-    - python3 benchmark_results_collector/send_alerts.py
-      -j $JOB_ID
-      --database-url postgresql://$USER:$PASS@$HOST:$PORT/$NAME
-      --desc-like "$DESC"
-      --exec-env-desc-like "$EXEC_ENV_DESC"
-      --bearer-token $GRAFANA_BEARER_TOKEN
-      --download-path "$(pwd)/artifacts"
-      --email "$ALERT_EMAIL"
-      --password "$ALERT_PASSWORD"
-      --interval 30d
-  artifacts:
-    paths:
-      - artifacts/
+#Launch alerts sender:
+#  stage: alert
+#  needs: [
+#    "Launch benchmark results collector",
+#    "Fetch artifacts",
+#  ]
+#  <<: *rules-for-launching
+#  script:
+#    - echo [ Launching alerts manager SOURCE=$SOURCE ]
+#    - mkdir -p artifacts/
+#    - pip install .
+#    - python3 benchmark_results_collector/send_alerts.py
+#      -j $JOB_ID
+#      --database-url postgresql://$USER:$PASS@$HOST:$PORT/$NAME
+#      --desc-like "$DESC"
+#      --exec-env-desc-like "$EXEC_ENV_DESC"
+#      --bearer-token $GRAFANA_BEARER_TOKEN
+#      --download-path "$(pwd)/artifacts"
+#      --email "$ALERT_EMAIL"
+#      --password "$ALERT_PASSWORD"
+#      --interval 30d
+#  artifacts:
+#    paths:
+#      - artifacts/
