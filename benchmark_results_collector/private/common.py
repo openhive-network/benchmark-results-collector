@@ -26,7 +26,31 @@ class DbData:
 
     def __post_init__(self):
         self.id_ = 1  # set when function `distinguish_objects_having_same_hash()` is called
-        self.hash_ = calculate_hash(self.caller, self.method, self.params)
+        self.hash_ = self.calculate_hash(self.caller, self.method, self.params)
+
+    async def insert(self, database: Db, benchmark_id: int) -> None:
+        await self.insert_into_testcase_table(database)
+        await self.insert_into_benchmark_values_table(database, benchmark_id)
+
+    @staticmethod
+    def calculate_hash(*args) -> str:
+        return sha256(str(args).encode('utf-8')).hexdigest()
+
+    @staticmethod
+    def distinguish_objects_having_same_hash(objects: list) -> None:
+        same_by_hash = {}
+
+        for obj in objects:
+            if (hash_ := obj.hash_) not in same_by_hash:
+                same_by_hash[hash_] = [obj]
+            else:
+                same_by_hash[hash_].append(obj)
+
+        for lst in same_by_hash.values():
+            id_ = 1
+            for parsed in lst:
+                parsed.id_ = id_
+                id_ += 1
 
     async def insert_into_testcase_table(self, database: Db) -> None:
         await insert_row(
@@ -54,10 +78,6 @@ class DbData:
                 'unit': self.unit,
             },
         )
-
-    async def insert(self, database: Db, benchmark_id: int) -> None:
-        await self.insert_into_testcase_table(database)
-        await self.insert_into_benchmark_values_table(database, benchmark_id)
 
 
 async def insert_benchmark_description(database: Db, args: argparse.Namespace, timestamp: dt.datetime):
@@ -88,10 +108,6 @@ def get_text_from_log_file(file_path: Path) -> str:
         return file.read()
 
 
-def calculate_hash(*args) -> str:
-    return sha256(str(args).encode('utf-8')).hexdigest()
-
-
 def retrieve_cols_and_params(cols_args: dict[str, str]) -> tuple[str, str]:
     """
     Parse dict of cols_args into a two separated strings formats that are needed when
@@ -107,28 +123,6 @@ async def insert_row(database: Db, table: str, cols_args: dict, additional: str 
     cols, params = retrieve_cols_and_params(cols_args)
     sql = f'INSERT INTO {table} ({cols}) VALUES ({params}) {additional};'
     await database.query(sql, **cols_args)
-
-
-async def insert_row_with_returning(database: Db, table: str, cols_args: dict, additional: str = '') -> int:
-    cols, params = retrieve_cols_and_params(cols_args)
-    sql = f'INSERT INTO {table} ({cols}) VALUES ({params}) {additional};'
-    return await database.query_one(sql, **cols_args)
-
-
-def distinguish_objects_having_same_hash(objects: list) -> None:
-    same_by_hash = {}
-
-    for obj in objects:
-        if (hash_ := obj.hash_) not in same_by_hash:
-            same_by_hash[hash_] = [obj]
-        else:
-            same_by_hash[hash_].append(obj)
-
-    for lst in same_by_hash.values():
-        id_ = 1
-        for parsed in lst:
-            parsed.id_ = id_
-            id_ += 1
 
 
 def convert_millis_to_datetime(millis: int, tz_: Optional[dt.timezone] = None) -> dt.datetime:
