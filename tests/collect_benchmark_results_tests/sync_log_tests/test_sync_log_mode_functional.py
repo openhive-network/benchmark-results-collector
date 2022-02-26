@@ -30,7 +30,7 @@ async def test_sync_log_mode(database: Db, sql_select_all: str, startup_args: li
         benchmark_id=args.job_id,
         measurement_timestamp=timestamp,
     )
-    sync_log_mode.ParsedBlockIndexerInfo.last_block_number = 1  # cleanup
+    sync_log_mode.SyncInfo.last_block_number = 1  # cleanup
 
     actual = await database.query_all(sql_select_all)
 

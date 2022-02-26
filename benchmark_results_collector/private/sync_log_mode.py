@@ -20,13 +20,8 @@ class InfoType(enum.Enum):
     FILLING_DATA = 'filling_data'
 
 
-CREATING_INDEXES: InfoType = InfoType.CREATING_INDEXES
-BLOCKS_INFO: InfoType = InfoType.BLOCKS_INFO
-FILLING_DATA: InfoType = InfoType.FILLING_DATA
-
-
 @dataclasses.dataclass
-class ParsedBlockIndexerInfo:
+class SyncInfo:
     # pylint: disable=too-many-instance-attributes
 
     last_block_number: ClassVar[int] = 1
@@ -48,7 +43,7 @@ class ParsedBlockIndexerInfo:
     def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
         return [
             common.DbData(**self.__processing_blocks_partial_time(), measurement_timestamp=measurement_timestamp),
-            common.DbData(**self.__processing_blocks_total_elapsed_time(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.__processing_blocks_total_real_time(), measurement_timestamp=measurement_timestamp),
             common.DbData(**self.__memory_usage_physical(), measurement_timestamp=measurement_timestamp),
             common.DbData(**self.__memory_usage_virtual(), measurement_timestamp=measurement_timestamp),
             common.DbData(**self.__memory_usage_shared(), measurement_timestamp=measurement_timestamp),
@@ -63,7 +58,7 @@ class ParsedBlockIndexerInfo:
             'unit': self.time_unit,
         }
 
-    def __processing_blocks_total_elapsed_time(self) -> dict:
+    def __processing_blocks_total_real_time(self) -> dict:
         return {
             'caller': self.caller,
             'method': 'processing_blocks_total_real_time',
@@ -101,17 +96,17 @@ class ParsedBlockIndexerInfo:
 
 
 @dataclasses.dataclass
-class ParsedSummaryDbOperation:
+class DbOperation:
     info_type: InfoType
     total_time: float
-    partials: list[ParsedPartialDbOperation]
+    partials: list[Partial]
     caller: str = HIVEMIND_INDEXER
     time_unit: str = 'ms'
 
     def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
-        return [common.DbData(**self.__type_total_elapsed_time(), measurement_timestamp=measurement_timestamp)]
+        return [common.DbData(**self.__real_time(), measurement_timestamp=measurement_timestamp)]
 
-    def __type_total_elapsed_time(self) -> dict:
+    def __real_time(self) -> dict:
         return {
             'caller': self.caller,
             'method': f'{self.info_type.value}_real_time',
@@ -122,7 +117,7 @@ class ParsedSummaryDbOperation:
 
 
 @dataclasses.dataclass
-class ParsedPartialDbOperation:
+class Partial:
     info_type: InfoType
     table_name: str
     total_time: float
@@ -149,13 +144,13 @@ def extract_interesting_log_strings(text: str) -> dict[InfoType, list]:
     filling_data_regex = r'INFO - hive\.utils\.stats - Total final operations time\n((?:.*seconds\n)*.*\n.*)'
 
     return {
-        CREATING_INDEXES: re.findall(creating_indexes_regex, text),
-        BLOCKS_INFO: re.findall(block_info_regex, text),
-        FILLING_DATA: re.findall(filling_data_regex, text),
+        InfoType.CREATING_INDEXES: re.findall(creating_indexes_regex, text),
+        InfoType.BLOCKS_INFO: re.findall(block_info_regex, text),
+        InfoType.FILLING_DATA: re.findall(filling_data_regex, text),
     }
 
 
-def parse_database_operation(lines: list[str], info_type: InfoType) -> Optional[ParsedSummaryDbOperation]:
+def parse_database_operation(lines: list[str], info_type: InfoType) -> Optional[DbOperation]:
     """Parses lines about `creating indexes` or `filling data`"""
     partial_regex = r'INFO - hive.utils.stats - `(.*)`: Processed final operations in ([\.\d]*) seconds'
     summary_regex = (
@@ -166,15 +161,13 @@ def parse_database_operation(lines: list[str], info_type: InfoType) -> Optional[
     partials = []
     for line in lines:
         if match := re.match(partial_regex, line):
-            partials.append(
-                ParsedPartialDbOperation(info_type=info_type, table_name=match[1], total_time=float(match[2]))
-            )
+            partials.append(Partial(info_type=info_type, table_name=match[1], total_time=float(match[2])))
         elif match := re.match(summary_regex, line):
-            return ParsedSummaryDbOperation(info_type=info_type, total_time=float(match[1]), partials=partials)
+            return DbOperation(info_type=info_type, total_time=float(match[1]), partials=partials)
     return None
 
 
-def parse_blocks_info(lines: list[str]) -> Optional[ParsedBlockIndexerInfo]:
+def parse_blocks_info(lines: list[str]) -> Optional[SyncInfo]:
     """Parses lines about `blocks info`"""
     current_block = (
         processing_n_blocks_time
@@ -212,8 +205,8 @@ def parse_blocks_info(lines: list[str]) -> Optional[ParsedBlockIndexerInfo]:
     ):
         return None
 
-    return ParsedBlockIndexerInfo(
-        range_from=ParsedBlockIndexerInfo.last_block_number,
+    return SyncInfo(
+        range_from=SyncInfo.last_block_number,
         range_to=int(current_block),
         processing_n_blocks_time=float(processing_n_blocks_time),
         processing_total_time=float(processing_total_time),
@@ -226,14 +219,14 @@ def parse_blocks_info(lines: list[str]) -> Optional[ParsedBlockIndexerInfo]:
 
 def parse_log_strings_to_objects(
     info_type: InfoType, interesting_log_strings: list[str]
-) -> Union[list[ParsedSummaryDbOperation], list[ParsedBlockIndexerInfo]]:
-    if info_type in (CREATING_INDEXES, FILLING_DATA):
+) -> Union[list[DbOperation], list[SyncInfo]]:
+    if info_type in (InfoType.CREATING_INDEXES, InfoType.FILLING_DATA):
         return [
             parsed
             for text in interesting_log_strings
             if (parsed := parse_database_operation(text.split('\n'), info_type)) is not None
         ]
-    if info_type == BLOCKS_INFO:
+    if info_type == InfoType.BLOCKS_INFO:
         return [
             parsed for text in interesting_log_strings if (parsed := parse_blocks_info(text.split('\n'))) is not None
         ]
@@ -248,10 +241,10 @@ async def main(database: Db, file: Path, benchmark_id: int, measurement_timestam
     for info_type, text in list(interesting_log_strings.items()):
         parsed_objects[info_type] = parse_log_strings_to_objects(info_type, text)
 
-    all_parsed_objects: list[ParsedBlockIndexerInfo | ParsedSummaryDbOperation | ParsedPartialDbOperation] = []
+    all_parsed_objects: list[SyncInfo | DbOperation | Partial] = []
     for info_type, parsed_list in parsed_objects.items():
         for parsed in parsed_list:
-            if info_type in (CREATING_INDEXES, FILLING_DATA):
+            if info_type in (InfoType.CREATING_INDEXES, InfoType.FILLING_DATA):
                 all_parsed_objects.extend(parsed.partials)
             all_parsed_objects.append(parsed)
 

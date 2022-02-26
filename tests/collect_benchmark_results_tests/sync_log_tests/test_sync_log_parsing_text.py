@@ -1,43 +1,51 @@
 from __future__ import annotations
 
-import benchmark_results_collector.private.sync_log_mode as p
-
-CREATING_INDEXES: p.InfoType = p.InfoType.CREATING_INDEXES
-BLOCKS_INFO: p.InfoType = p.InfoType.BLOCKS_INFO
-FILLING_DATA: p.InfoType = p.InfoType.FILLING_DATA
+from benchmark_results_collector.private import sync_log_mode
+from benchmark_results_collector.private.sync_log_mode import InfoType
 
 
 def test_sync_log_parsing_creating_indexes(interesting_sync_log_strings):
-    parsed_objects = p.parse_log_strings_to_objects(CREATING_INDEXES, interesting_sync_log_strings[CREATING_INDEXES])
+    parsed_objects = sync_log_mode.parse_log_strings_to_objects(
+        info_type=InfoType.CREATING_INDEXES,
+        interesting_log_strings=interesting_sync_log_strings[InfoType.CREATING_INDEXES],
+    )
 
     partials = [
-        p.ParsedPartialDbOperation(info_type=CREATING_INDEXES, table_name='hive_posts', total_time=2.0853),
-        p.ParsedPartialDbOperation(info_type=CREATING_INDEXES, table_name='hive_votes', total_time=2.0396),
+        sync_log_mode.Partial(info_type=InfoType.CREATING_INDEXES, table_name='hive_posts', total_time=2.0853),
+        sync_log_mode.Partial(info_type=InfoType.CREATING_INDEXES, table_name='hive_votes', total_time=2.0396),
     ]
 
     assert parsed_objects == [
-        p.ParsedSummaryDbOperation(info_type=CREATING_INDEXES, total_time=4.1003, partials=partials),
+        sync_log_mode.DbOperation(info_type=InfoType.CREATING_INDEXES, total_time=4.1003, partials=partials),
     ]
 
 
-def test_sync_log_parsing_filling_data(interesting_sync_log_strings):
-    parsed_objects = p.parse_log_strings_to_objects(FILLING_DATA, interesting_sync_log_strings[FILLING_DATA])
+def test_sync_log_parsing_filling_data(interesting_sync_log_strings: dict[InfoType, list]):
+    parsed_objects = sync_log_mode.parse_log_strings_to_objects(
+        info_type=InfoType.FILLING_DATA,
+        interesting_log_strings=interesting_sync_log_strings[InfoType.FILLING_DATA],
+    )
 
     partials = [
-        p.ParsedPartialDbOperation(info_type=FILLING_DATA, table_name='hive_posts', total_time=132.9586),
-        p.ParsedPartialDbOperation(info_type=FILLING_DATA, table_name='blocks_consistency_flag', total_time=125.6784),
+        sync_log_mode.Partial(info_type=InfoType.FILLING_DATA, table_name='hive_posts', total_time=132.9586),
+        sync_log_mode.Partial(
+            info_type=InfoType.FILLING_DATA, table_name='blocks_consistency_flag', total_time=125.6784
+        ),
     ]
 
     assert parsed_objects == [
-        p.ParsedSummaryDbOperation(info_type=FILLING_DATA, total_time=164.7935, partials=partials)
+        sync_log_mode.DbOperation(info_type=InfoType.FILLING_DATA, total_time=164.7935, partials=partials),
     ]
 
 
 def test_sync_log_parsing_blocks_info(interesting_sync_log_strings):
-    parsed_objects = p.parse_log_strings_to_objects(BLOCKS_INFO, interesting_sync_log_strings[BLOCKS_INFO])
+    parsed_objects = sync_log_mode.parse_log_strings_to_objects(
+        info_type=InfoType.BLOCKS_INFO,
+        interesting_log_strings=interesting_sync_log_strings[InfoType.BLOCKS_INFO],
+    )
 
     assert parsed_objects == [
-        p.ParsedBlockIndexerInfo(
+        sync_log_mode.SyncInfo(
             range_from=1,
             range_to=1000,
             processing_n_blocks_time=0.0557,
@@ -47,7 +55,7 @@ def test_sync_log_parsing_blocks_info(interesting_sync_log_strings):
             shared_memory=13.53,
             mem_unit='MB',
         ),
-        p.ParsedBlockIndexerInfo(
+        sync_log_mode.SyncInfo(
             range_from=1001,
             range_to=4000,
             processing_n_blocks_time=0.31,
@@ -57,7 +65,7 @@ def test_sync_log_parsing_blocks_info(interesting_sync_log_strings):
             shared_memory=14.53,
             mem_unit='MB',
         ),
-        p.ParsedBlockIndexerInfo(
+        sync_log_mode.SyncInfo(
             range_from=4001,
             range_to=4970,
             processing_n_blocks_time=0.2507,
@@ -71,7 +79,7 @@ def test_sync_log_parsing_blocks_info(interesting_sync_log_strings):
 
 
 def test_sync_log_parsing_to_objects_wrong():
-    assert p.parse_log_strings_to_objects(1, ['', 'abc']) == []
-    assert p.parse_log_strings_to_objects(CREATING_INDEXES, ['', 'abc']) == []
-    assert p.parse_log_strings_to_objects(FILLING_DATA, ['', 'abc']) == []
-    assert p.parse_log_strings_to_objects(BLOCKS_INFO, ['', 'abc']) == []
+    assert sync_log_mode.parse_log_strings_to_objects(1, ['', 'abc']) == []
+    assert sync_log_mode.parse_log_strings_to_objects(InfoType.CREATING_INDEXES, ['', 'abc']) == []
+    assert sync_log_mode.parse_log_strings_to_objects(InfoType.FILLING_DATA, ['', 'abc']) == []
+    assert sync_log_mode.parse_log_strings_to_objects(InfoType.BLOCKS_INFO, ['', 'abc']) == []
