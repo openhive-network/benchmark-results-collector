@@ -74,7 +74,7 @@ def test_get_text_from_log_file():
 
 def test_calculating_hash(mock_testcase_row):
     text = f"{mock_testcase_row['caller']},{mock_testcase_row['method']},{mock_testcase_row['parameters']}"
-    assert common.calculate_hash(text) == '3cb9508b3fdc131a32dd8085fd62e3718ffe03f09e031961c94f36d9b210ef84'
+    assert common.DbData.calculate_hash(text) == '3cb9508b3fdc131a32dd8085fd62e3718ffe03f09e031961c94f36d9b210ef84'
 
 
 def test_retrieving_cols_and_params_from_dict(mock_testcase_row):
@@ -86,7 +86,7 @@ def test_retrieving_cols_and_params_from_dict(mock_testcase_row):
 
 
 def test_distinguishing_objects_having_same_hash(mock_mapped_list, mock_mapped_list_distinguished):
-    common.distinguish_objects_having_same_hash(mock_mapped_list)
+    common.DbData.distinguish_objects_having_same_hash(mock_mapped_list)
     assert mock_mapped_list == mock_mapped_list_distinguished
 
 

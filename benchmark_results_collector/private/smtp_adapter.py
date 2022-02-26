@@ -14,12 +14,12 @@ class SMTP:
     def __init__(self, server: str, port: int = 587, use_tls: bool = True, username: str = '', password: str = ''):
         # pylint: disable=too-many-arguments
 
-        self.smtp = smtplib.SMTP(server, port)
+        self.__smtp = smtplib.SMTP(server, port)
 
         if use_tls:
-            self.smtp.starttls()
+            self.__smtp.starttls()
 
-        self.smtp.login(username, password)
+        self.__smtp.login(username, password)
 
     def send_mail(
         self, send_from: str, send_to: list[str], subject: str, message: str, files: Optional[list[Path]] = None
@@ -44,7 +44,7 @@ class SMTP:
             part.add_header('Content-Disposition', f'attachment; filename={path.name}')
             msg.attach(part)
 
-        self.smtp.sendmail(send_from, send_to, msg.as_string())
+        self.__smtp.sendmail(send_from, send_to, msg.as_string())
 
     def close(self):
-        self.smtp.quit()
+        self.__smtp.quit()

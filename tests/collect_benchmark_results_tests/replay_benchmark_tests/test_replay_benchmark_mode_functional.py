@@ -24,7 +24,7 @@ def measurement_testcase(method: str, params: str) -> tuple:
         caller,
         method,
         params,
-        common.calculate_hash(caller, method, params),
+        common.DbData.calculate_hash(caller, method, params),
         ZSCORE_LIMIT_DEFAULT,
         DATETIME,
     )
@@ -36,7 +36,7 @@ def index_testcase(method: str, params: str) -> tuple:
         caller,
         method,
         params,
-        common.calculate_hash(caller, method, params),
+        common.DbData.calculate_hash(caller, method, params),
         ZSCORE_LIMIT_DEFAULT,
         DATETIME,
     )

@@ -22,15 +22,19 @@ class DbData:
     value: int
     unit: str
     id_: int = dataclasses.field(init=False)
-    hash_: str = dataclasses.field(init=False)
+    __hash: str = dataclasses.field(init=False)
 
     def __post_init__(self):
         self.id_ = 1  # set when function `distinguish_objects_having_same_hash()` is called
-        self.hash_ = self.calculate_hash(self.caller, self.method, self.params)
+        self.__hash = self.calculate_hash(self.caller, self.method, self.params)
+
+    @property
+    def hash_(self) -> str:
+        return self.__hash
 
     async def insert(self, database: Db, benchmark_id: int) -> None:
-        await self.insert_into_testcase_table(database)
-        await self.insert_into_benchmark_values_table(database, benchmark_id)
+        await self.__insert_into_testcase_table(database)
+        await self.__insert_into_benchmark_values_table(database, benchmark_id)
 
     @staticmethod
     def calculate_hash(*args) -> str:
@@ -52,7 +56,7 @@ class DbData:
                 parsed.id_ = id_
                 id_ += 1
 
-    async def insert_into_testcase_table(self, database: Db) -> None:
+    async def __insert_into_testcase_table(self, database: Db) -> None:
         await insert_row(
             database=database,
             table='public.testcase',
@@ -65,7 +69,7 @@ class DbData:
             additional=' ON CONFLICT (hash) DO NOTHING;',
         )
 
-    async def insert_into_benchmark_values_table(self, database: Db, benchmark_id: int) -> None:
+    async def __insert_into_benchmark_values_table(self, database: Db, benchmark_id: int) -> None:
         await insert_row(
             database=database,
             table='public.benchmark_values',

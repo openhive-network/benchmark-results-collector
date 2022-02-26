@@ -47,14 +47,14 @@ class ParsedBlockIndexerInfo:
 
     def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
         return [
-            common.DbData(**self.processing_blocks_partial_time(), measurement_timestamp=measurement_timestamp),
-            common.DbData(**self.processing_blocks_total_elapsed_time(), measurement_timestamp=measurement_timestamp),
-            common.DbData(**self.memory_usage_physical(), measurement_timestamp=measurement_timestamp),
-            common.DbData(**self.memory_usage_virtual(), measurement_timestamp=measurement_timestamp),
-            common.DbData(**self.memory_usage_shared(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.__processing_blocks_partial_time(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.__processing_blocks_total_elapsed_time(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.__memory_usage_physical(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.__memory_usage_virtual(), measurement_timestamp=measurement_timestamp),
+            common.DbData(**self.__memory_usage_shared(), measurement_timestamp=measurement_timestamp),
         ]
 
-    def processing_blocks_partial_time(self) -> dict:
+    def __processing_blocks_partial_time(self) -> dict:
         return {
             'caller': self.caller,
             'method': f'processing_{self.block_count}_blocks_real_time',
@@ -63,7 +63,7 @@ class ParsedBlockIndexerInfo:
             'unit': self.time_unit,
         }
 
-    def processing_blocks_total_elapsed_time(self) -> dict:
+    def __processing_blocks_total_elapsed_time(self) -> dict:
         return {
             'caller': self.caller,
             'method': 'processing_blocks_total_real_time',
@@ -72,7 +72,7 @@ class ParsedBlockIndexerInfo:
             'unit': self.time_unit,
         }
 
-    def memory_usage_physical(self) -> dict:
+    def __memory_usage_physical(self) -> dict:
         return {
             'caller': self.caller,
             'method': 'memory_usage_physical',
@@ -81,7 +81,7 @@ class ParsedBlockIndexerInfo:
             'unit': self.mem_unit,
         }
 
-    def memory_usage_virtual(self) -> dict:
+    def __memory_usage_virtual(self) -> dict:
         return {
             'caller': self.caller,
             'method': 'memory_usage_virtual',
@@ -90,7 +90,7 @@ class ParsedBlockIndexerInfo:
             'unit': self.mem_unit,
         }
 
-    def memory_usage_shared(self) -> dict:
+    def __memory_usage_shared(self) -> dict:
         return {
             'caller': self.caller,
             'method': 'memory_usage_shared',
@@ -109,9 +109,9 @@ class ParsedSummaryDbOperation:
     time_unit: str = 'ms'
 
     def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
-        return [common.DbData(**self.type_total_elapsed_time(), measurement_timestamp=measurement_timestamp)]
+        return [common.DbData(**self.__type_total_elapsed_time(), measurement_timestamp=measurement_timestamp)]
 
-    def type_total_elapsed_time(self) -> dict:
+    def __type_total_elapsed_time(self) -> dict:
         return {
             'caller': self.caller,
             'method': f'{self.info_type.value}_real_time',
@@ -259,7 +259,7 @@ async def main(database: Db, file: Path, benchmark_id: int, measurement_timestam
     for parsed in all_parsed_objects:
         mapped_instances.extend(parsed.to_mapped_db_data_instances(measurement_timestamp=measurement_timestamp))
 
-    common.distinguish_objects_having_same_hash(mapped_instances)
+    common.DbData.distinguish_objects_having_same_hash(mapped_instances)
 
     for mapped in mapped_instances:
         await mapped.insert(database, benchmark_id)

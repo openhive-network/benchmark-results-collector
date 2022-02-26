@@ -28,13 +28,11 @@ def mock_mapped(
     value: int,
     unit: str,
     id_: int = None,
-    hash_: str = None,
 ) -> common.DbData:
     # pylint: disable=too-many-arguments
 
     mapped = common.DbData(measurement_timestamp, caller, method, params, value, unit)
     mapped.id_ = id_
-    mapped.hash_ = hash_
     return mapped
 
 
@@ -47,7 +45,6 @@ def testcase_single_content(measurement_timestamp: dt.datetime, id_: int) -> com
         value=74,
         unit='ms',
         id_=id_,
-        hash_='6e1d6e836a45438f7e8c130f8f85a2cdacf81ab7d0b5fae4875d4ed2f083cd4a',
     )
 
 
@@ -60,7 +57,6 @@ def testcase_4(id_: int) -> common.DbData:
         value=15,
         unit='ms',
         id_=id_,
-        hash_='60db22f04dfe57632c5ac6b03a154caeb16db50a87d2be9670a525d5c57637f1',
     )
 
 
@@ -73,7 +69,6 @@ def testcase_5(id_: int) -> common.DbData:
         value=26,
         unit='ms',
         id_=id_,
-        hash_='e67acec4eef88c4e462efea6846004ad0487d20982f537d4e7bd87da3b50d730',
     )
 
 
