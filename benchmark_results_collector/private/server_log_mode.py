@@ -13,7 +13,7 @@ log = logging.getLogger('benchmark_results_collector')
 
 
 def parse_log_line(line: str) -> Optional[dict]:
-    match = re.match(r'(\d+) Request: (.*) processed in ([\.\d]+)(.*)', line)
+    match = re.match(r'(\d+) Request: (.*) processed in ([.\d]+)(.*)', line)
     if not match:
         return None
 

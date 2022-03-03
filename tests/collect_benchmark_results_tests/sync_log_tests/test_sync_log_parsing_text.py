@@ -11,8 +11,8 @@ def test_sync_log_parsing_creating_indexes(interesting_sync_log_strings):
     )
 
     partials = [
-        sync_log_mode.Partial(info_type=InfoType.CREATING_INDEXES, table_name='hive_posts', total_time=2.0853),
-        sync_log_mode.Partial(info_type=InfoType.CREATING_INDEXES, table_name='hive_votes', total_time=2.0396),
+        sync_log_mode.DbOperation.Partial(table_name='hive_posts', total_time=2.0853),
+        sync_log_mode.DbOperation.Partial(table_name='hive_votes', total_time=2.0396),
     ]
 
     assert parsed_objects == [
@@ -27,10 +27,8 @@ def test_sync_log_parsing_filling_data(interesting_sync_log_strings: dict[InfoTy
     )
 
     partials = [
-        sync_log_mode.Partial(info_type=InfoType.FILLING_DATA, table_name='hive_posts', total_time=132.9586),
-        sync_log_mode.Partial(
-            info_type=InfoType.FILLING_DATA, table_name='blocks_consistency_flag', total_time=125.6784
-        ),
+        sync_log_mode.DbOperation.Partial(table_name='hive_posts', total_time=132.9586),
+        sync_log_mode.DbOperation.Partial(table_name='blocks_consistency_flag', total_time=125.6784),
     ]
 
     assert parsed_objects == [

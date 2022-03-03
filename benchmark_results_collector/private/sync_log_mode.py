@@ -95,46 +95,86 @@ class SyncInfo:
         }
 
 
-@dataclasses.dataclass
 class DbOperation:
-    info_type: InfoType
-    total_time: float
-    partials: list[Partial]
-    caller: str = HIVEMIND_INDEXER
-    time_unit: str = 'ms'
+    CALLER: Final[str] = HIVEMIND_INDEXER
+    TIME_UNIT: Final[str] = 'ms'
+
+    def __init__(self, info_type: InfoType, total_time: float, partials: list[Partial]):
+        self.__info_type = info_type
+        self.__total_time = total_time
+        self.partials = partials
+
+    def __eq__(self, other):
+        """
+        When comparing partials we don't include the field containing the parent reference
+        in the 'db_operation field' field because it causes recursion and parent was already compared.
+        """
+        if not isinstance(other, DbOperation):
+            return False  # don't attempt to compare against unrelated types
+
+        for key in self.__dict__:  # pylint: disable=consider-using-dict-items
+            if key != '_DbOperation__partials' and self.__dict__[key] != other.__dict__[key]:
+                return False
+
+        for this_partial, that_partial in zip(self.partials, other.partials):
+            this_partial = this_partial.__dict__.copy()
+            that_partial = that_partial.__dict__.copy()
+
+            this_partial.pop('db_operation')
+            that_partial.pop('db_operation')
+
+            if this_partial != that_partial:
+                return False
+
+        return True
+
+    @property
+    def info_type(self) -> str:
+        return self.__info_type.value
+
+    @property
+    def partials(self) -> list[Partial]:
+        return self.__partials
+
+    @partials.setter
+    def partials(self, container: list[Partial]):
+        for partial in container:
+            partial.db_operation = self
+        self.__partials = container
 
     def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
         return [common.DbData(**self.__real_time(), measurement_timestamp=measurement_timestamp)]
 
     def __real_time(self) -> dict:
         return {
-            'caller': self.caller,
-            'method': f'{self.info_type.value}_real_time',
+            'caller': self.CALLER,
+            'method': f'{self.info_type}_real_time',
             'params': '',
-            'value': round(self.total_time * 10**3),
-            'unit': self.time_unit,
+            'value': round(self.__total_time * 10**3),
+            'unit': self.TIME_UNIT,
         }
 
+    @dataclasses.dataclass
+    class Partial:
+        db_operation: DbOperation = dataclasses.field(init=False)
+        table_name: str
+        total_time: float
+        time_unit: str = 'ms'
 
-@dataclasses.dataclass
-class Partial:
-    info_type: InfoType
-    table_name: str
-    total_time: float
-    caller: str = HIVEMIND_INDEXER
-    time_unit: str = 'ms'
+        def __eq__(self, other):
+            raise NotImplementedError
 
-    def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
-        return [common.DbData(**self.type_partial_time(), measurement_timestamp=measurement_timestamp)]
+        def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
+            return [common.DbData(**self.type_partial_time(), measurement_timestamp=measurement_timestamp)]
 
-    def type_partial_time(self) -> dict:
-        return {
-            'caller': self.caller,
-            'method': f'{self.info_type.value}_cpu_time',
-            'params': json.dumps({'table_name': self.table_name}),
-            'value': round(self.total_time * 10**3),
-            'unit': self.time_unit,
-        }
+        def type_partial_time(self) -> dict:
+            return {
+                'caller': self.db_operation.CALLER,
+                'method': f'{self.db_operation.info_type}_cpu_time',
+                'params': json.dumps({'table_name': self.table_name}),
+                'value': round(self.total_time * 10**3),
+                'unit': self.time_unit,
+            }
 
 
 def extract_interesting_log_strings(text: str) -> dict[InfoType, list]:
@@ -161,7 +201,7 @@ def parse_database_operation(lines: list[str], info_type: InfoType) -> Optional[
     partials = []
     for line in lines:
         if match := re.match(partial_regex, line):
-            partials.append(Partial(info_type=info_type, table_name=match[1], total_time=float(match[2])))
+            partials.append(DbOperation.Partial(table_name=match[1], total_time=float(match[2])))
         elif match := re.match(summary_regex, line):
             return DbOperation(info_type=info_type, total_time=float(match[1]), partials=partials)
     return None
@@ -241,7 +281,7 @@ async def main(database: Db, file: Path, benchmark_id: int, measurement_timestam
     for info_type, text in list(interesting_log_strings.items()):
         parsed_objects[info_type] = parse_log_strings_to_objects(info_type, text)
 
-    all_parsed_objects: list[SyncInfo | DbOperation | Partial] = []
+    all_parsed_objects: list[SyncInfo | DbOperation | DbOperation.Partial] = []
     for info_type, parsed_list in parsed_objects.items():
         for parsed in parsed_list:
             if info_type in (InfoType.CREATING_INDEXES, InfoType.FILLING_DATA):
