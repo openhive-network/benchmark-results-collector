@@ -5,7 +5,7 @@ stages:
   - alert
 
 .configuration:
-  image: ubuntu:20.04
+  image: registry.gitlab.syncad.com/hive/benchmark-results-collector
   variables:
     #database:
     HOST: $BENCHMARK_STATSDB_HOST
@@ -22,15 +22,7 @@ stages:
     - echo "SERVER_NAME is $SERVER_NAME"
     - echo "APP_VERSION is $APP_VERSION"
     - echo "TESTSUITE_VERSION is $TESTSUITE_VERSION"
-    # not installed libpq-dev causes [ImportError: No module named psycopg. Please install psycopg.]
-    - apt-get update -qq &&
-      apt-get upgrade -y -qq &&
-      apt-get install -y
-      libpq-dev
-      curl
-      unzip
-      python3
-      python3-pip
+    - echo [ Python version ]
     - python3 -V
   tags:
     - benchmark-h6
@@ -49,12 +41,10 @@ Test benchmark results collector:
   extends: .configuration
   script:
     - echo [ Testing the benchmark results collector ]
+    - sudo service postgresql start
+    - sudo -u postgres psql -c "SELECT version();"
     - pip install .
     - python3 -m pytest tests/
-      --postgresql-host=$HOST
-      --postgresql-port=$PORT
-      --postgresql-user=$USER
-      --postgresql-password=$PASS
       --bearer-token=$GRAFANA_BEARER_TOKEN
       --junitxml=report.xml
   artifacts:
