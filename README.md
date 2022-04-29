@@ -8,27 +8,27 @@ Pipeline is triggered by other repositories that generate data artifacts.
 
 Available modes:
 
-| Mode | Project | Upstream `SOURCE` value | Supported logs |
-|---|---|---|---|
-| 1 | hivemind | HIVEMIND_CI | request_process_times.log <br> hivemind-server.log |
-| 2 | hivemind | HIVEMIND_CI | hivemind-sync.log |
-| 3 | hived | HIVED_CI | replay_benchmark.json |
+| Mode | Project  | `SOURCE` variable value | Supported logs                                     |
+|------|----------|-------------------------|----------------------------------------------------|
+| 1    | hivemind | hivemind                | request_process_times.log <br> hivemind-server.log |
+| 2    | hivemind | hivemind                | hivemind-sync.log                                  |
+| 3    | hived    | hived                   | replay_benchmark.json                              |
 
 All `main.py` launch parameters and `benchmark_description` table columns:
 
-| No. | Param | Type | Required | Description | Table column name | Example |
-|---|---|---|---|---|---|---|
-| 1. | -m <br> --mode | int (choice) | ✔️ | 1 - SERVER_LOG / REQUEST_PROCESS_TIMES <br> 2 - SYNC_LOG <br> 3 - REPLAY_BENCHMARK | `N/A` | -m 1 |
-| 2. | -j <br> --job-id | int | ✔️ | Benchmark id <br> ex. CI_JOB_ID that produced artifacts. | id | -j 1234 |
-| 3. | -f <br> --file | string | ✔️ | Source .log / .json file path. | `N/A` | -f hive-server.log |
-| 4. | -db <br> --database-url | string | ✔️ | RFC 1738 encoded URL to the database. | `N/A` | -db postgresql://postgres:pass@localhost:5432/results |
-| 5. | --desc | string | ❌ <br> empty str default | Benchmark description. | description | --desc "Hivemind CI spawn" |
-| 6. | --exec-env-desc | string | ❌ <br> empty str default | Execution environment description. ex. branch=$CI_COMMIT_REF_SLUG | execution_environment_description | --exec-env-desc branch=master |
-| 7. | --server-name | string | ❌ <br> empty str default | ex. $CI_RUNNER_DESCRIPTION | server_name | --server-name localhost |
-| 8. | --app-version | string | ❌ <br> empty str default | ex. $(git describe --tags) | app_version | --app-version 0.25.4 |
-| 9. | --testsuite-version | string | ❌ <br> empty str default | ex. commit_short_sha=$CI_COMMIT_SHORT_SHA | testsuite_version | --testsuite-version commit_short_sha=8b8eabe1 |
-| 10. | `N/A` <br> collected automatically | timestamp <br> without time zone | `N/A` | Benchmark results collector run timestamp. | timestamp | `N/A` |
-| 11. | `N/A` <br> collected automatically | string | `N/A` | Hostname of the machine where  the Python interpreter is currently executing. | runner | `N/A` |
+| No. | Param                              | Type                             | Required                 | Description                                                                        | Table column name                 | Example                                               |
+|-----|------------------------------------|----------------------------------|--------------------------|------------------------------------------------------------------------------------|-----------------------------------|-------------------------------------------------------|
+| 1.  | -m <br> --mode                     | int (choice)                     | ✔️                       | 1 - SERVER_LOG / REQUEST_PROCESS_TIMES <br> 2 - SYNC_LOG <br> 3 - REPLAY_BENCHMARK | `N/A`                             | -m 1                                                  |
+| 2.  | -j <br> --job-id                   | int                              | ✔️                       | Benchmark id <br> ex. CI_JOB_ID that produced artifacts.                           | id                                | -j 1234                                               |
+| 3.  | -f <br> --file                     | string                           | ✔️                       | Source .log / .json file path.                                                     | `N/A`                             | -f hive-server.log                                    |
+| 4.  | -db <br> --database-url            | string                           | ✔️                       | RFC 1738 encoded URL to the database.                                              | `N/A`                             | -db postgresql://postgres:pass@localhost:5432/results |
+| 5.  | --desc                             | string                           | ❌ <br> empty str default | Benchmark description.                                                             | description                       | --desc "Hivemind CI spawn"                            |
+| 6.  | --exec-env-desc                    | string                           | ❌ <br> empty str default | Execution environment description. ex. branch=$CI_COMMIT_REF_SLUG                  | execution_environment_description | --exec-env-desc branch=master                         |
+| 7.  | --server-name                      | string                           | ❌ <br> empty str default | ex. $CI_RUNNER_DESCRIPTION                                                         | server_name                       | --server-name localhost                               |
+| 8.  | --app-version                      | string                           | ❌ <br> empty str default | ex. $(git describe --tags)                                                         | app_version                       | --app-version 0.25.4                                  |
+| 9.  | --testsuite-version                | string                           | ❌ <br> empty str default | ex. commit_short_sha=$CI_COMMIT_SHORT_SHA                                          | testsuite_version                 | --testsuite-version commit_short_sha=8b8eabe1         |
+| 10. | `N/A` <br> collected automatically | timestamp <br> without time zone | `N/A`                    | Benchmark results collector run timestamp.                                         | timestamp                         | `N/A`                                                 |
+| 11. | `N/A` <br> collected automatically | string                           | `N/A`                    | Hostname of the machine where  the Python interpreter is currently executing.      | runner                            | `N/A`                                                 |
 
 ## How to launch manually
 
