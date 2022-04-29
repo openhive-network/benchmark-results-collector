@@ -34,7 +34,8 @@ All `main.py` launch parameters and `benchmark_description` table columns:
 
 To run the script manually, we must provide all required parameters.
 > :warning: because the benchmark id is evaluated from $CI_JOB_ID <br>
-> Remember about the unique key id `-j`, which cannot be repeated on the CI (it's best to use a value up to 200k because $CI_JOB_ID is currently at 240k)
+> Remember about the unique key id `-j`, which cannot be repeated on the CI (it's best to use a value up to 200k because
+> $CI_JOB_ID is currently at 240k)
 
 Steps:
 
@@ -43,7 +44,31 @@ Steps:
 - `pip install -e .`
 - `python3 benchmark_results_collector/main.py --help`
 
-## How to use in CI/CD
+## How to trigger manually by providing the URL to the zipped artifacts
+
+It is possible to run the collector semi-automatically, without the need for cloning or building the entire project.
+It is enough to have the URL where the data artifacts and settings saved in `variables.env` will be located.
+
+Example usage:
+
+1. Enter descriptive variables in the appropriate format into the file named `variable.env`
+   > :warning: pay attention to the `JOB_ID`, it must be unique, it cannot appear in the database already
+
+   ```bash
+   SOURCE=hivemind
+   JOB_ID=111
+   DESC=test
+   EXEC_ENV_DESC=branch=test
+   SERVER_NAME=.env test server
+   APP_VERSION=1.0
+   TESTSUITE_VERSION=commit_short_sha=test
+   ```
+
+2. Pack previously created file with artifacts and share it, you need a direct link to download the archive.
+3. Run pipeline in this repository as shown in the image below
+   ![Run pipeline with URL variable](./screenshots/launch-with-given-url.png)
+
+## How to trigger in CI/CD of upstream repository
 
 In order to automatically run a `benchmark results collector` during a CI of another repository you need to write a
 trigger in the upstream's repository.
