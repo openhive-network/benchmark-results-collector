@@ -180,7 +180,7 @@ class DbOperation:
 def extract_interesting_log_strings(text: str) -> dict[InfoType, list]:
     """Extracts only the fragments containing the necessary operations (creating indexes, filling data, block info)"""
     creating_indexes_regex = r'INFO - hive\.utils\.stats - Total CREATING indexes time\n((?:.*seconds\n)*.*\n.*)'
-    block_info_regex = r'.*\nINFO - hive\.indexer\.sync - \[INITIAL SYNC\] .*\n(?:.*\n){2}.*'
+    block_info_regex = r'.*\nINFO - hive\.indexer\.sync - \[MASSIVE\] .*\n(?:.*\n){2}.*'
     filling_data_regex = r'INFO - hive\.utils\.stats - Total final operations time\n((?:.*seconds\n)*.*\n.*)'
 
     return {
@@ -214,8 +214,8 @@ def parse_blocks_info(lines: list[str]) -> Optional[SyncInfo]:
     ) = processing_total_time = physical_memory = virtual_memory = shared_memory = mem_unit = None
 
     processing_n_blocks_regex = r'INFO - hive\.indexer\.blocks - \[PROCESS MULTI\] (\d*) blocks in ([\.\d]*)s'
-    current_block_regex = r'INFO - hive\.indexer\.sync - \[INITIAL SYNC\] Got block (\d*) .*'
-    processing_total_time_regex = r'INFO - hive\.indexer\.sync - \[INITIAL SYNC\] Time elapsed: ([\.\d]*)s'
+    current_block_regex = r'INFO - hive\.indexer\.sync - \[MASSIVE\] Got block (\d*) .*'
+    processing_total_time_regex = r'INFO - hive\.indexer\.sync - \[MASSIVE\] Time elapsed: ([\.\d]*)s'
     memory_usage_regex = (
         r'INFO - hive\.indexer\.sync - memory usage report: physical_memory = ([\.\d]*) (.*),'
         r' virtual_memory = ([\.\d]*) (.*), shared_memory = ([\.\d]*) (.*)'
