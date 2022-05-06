@@ -24,7 +24,7 @@ class InfoType(enum.Enum):
 class SyncInfo:
     # pylint: disable=too-many-instance-attributes
 
-    last_block_number: ClassVar[int] = 1
+    last_block_number: ClassVar[int] = 0
     range_from: int
     range_to: int
     processing_n_blocks_time: float
@@ -37,7 +37,7 @@ class SyncInfo:
     caller: str = HIVEMIND_INDEXER
 
     def __post_init__(self):
-        self.__class__.last_block_number = self.range_to + 1
+        self.__class__.last_block_number = self.range_to
         self.block_count = self.range_to - self.range_from + 1
 
     def to_mapped_db_data_instances(self, measurement_timestamp: dt.datetime) -> list[common.DbData]:
@@ -246,7 +246,7 @@ def parse_blocks_info(lines: list[str]) -> Optional[SyncInfo]:
         return None
 
     return SyncInfo(
-        range_from=SyncInfo.last_block_number,
+        range_from=SyncInfo.last_block_number + 1,
         range_to=int(current_block),
         processing_n_blocks_time=float(processing_n_blocks_time),
         processing_total_time=float(processing_total_time),

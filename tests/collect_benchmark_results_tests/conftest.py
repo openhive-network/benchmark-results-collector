@@ -210,3 +210,8 @@ def benchmark():
         )
 
     return _benchmark
+
+
+@pytest.fixture(autouse=True)
+def reset_sync_info_class_variable():
+    sync_log_mode.SyncInfo.last_block_number = 0
