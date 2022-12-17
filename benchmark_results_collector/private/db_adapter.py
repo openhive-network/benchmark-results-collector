@@ -6,6 +6,7 @@ from time import perf_counter as perf
 from aiopg.sa import create_engine
 import sqlalchemy.dialects
 from sqlalchemy.engine.url import make_url
+import sqlalchemy.exc
 
 log = logging.getLogger('benchmark_results_collector')
 
@@ -86,7 +87,7 @@ class Db:
                     .compile(dialect=sqlalchemy.dialects.postgresql.dialect(), compile_kwargs={"literal_binds": True})
                 )
                 result = await conn.execute(sql)
-            except NotImplementedError:
+            except sqlalchemy.exc.CompileError:
                 sql = str(sqlalchemy.text(sql).bindparams(**kwargs).compile(compile_kwargs={"literal_binds": True}))
                 result = await conn.execute(sql)
 
